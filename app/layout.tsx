@@ -6,7 +6,7 @@ const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: "[Store Name]",
+  title: "Astro",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
