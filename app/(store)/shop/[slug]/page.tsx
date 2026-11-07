@@ -1,10 +1,9 @@
-// Save as: app/(store)/shop/[slug]/page.tsx
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { products, type Product } from "@/lib/data"
+import { getPublishedProductBySlug, getPublishedProducts, getRelatedProducts } from "@/lib/products"
 import { formatPrice } from "@/lib/format"
 import ProductCard from "@/components/storefront/common/product-card"
 import { ProductGallery } from "@/components/storefront/shop/product-gallery"
@@ -13,25 +12,17 @@ import { ProductPurchase } from "@/components/storefront/shop/product-purchase"
 // Show "Only N left" when stock is below this number (same rule as ProductCard)
 const LOW_STOCK_BELOW = 5
 
-// Fields the design shows that may not exist on your Product type yet.
-// Anything missing is simply hidden / replaced with a fallback.
-type ProductExtras = Product & {
-    description?: string
-    sizes?: string[]
-    defaultSize?: string
-    images?: unknown[]
-    details?: { label: string; value: string }[]
-}
-
 type Params = Promise<{ slug: string }>
 
-export function generateStaticParams() {
+// Pre-builds pages for products that exist now. New products render on demand.
+export async function generateStaticParams() {
+    const products = await getPublishedProducts()
     return products.map((p) => ({ slug: p.slug }))
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
     const { slug } = await params
-    const product = products.find((p) => p.slug === slug)
+    const product = await getPublishedProductBySlug(slug)
     return { title: product?.name ?? "Product" }
 }
 
@@ -63,22 +54,25 @@ function ProductSkeleton() {
 
 async function ProductContent({ params }: { params: Params }) {
     const { slug } = await params
-    const product = products.find((p) => p.slug === slug) as ProductExtras | undefined
+
+    // Published only: a draft slug or an unknown slug both return 404.
+    const product = await getPublishedProductBySlug(slug)
     if (!product) notFound()
 
     const categoryTitle = product.category
 
     // Related: same category first, then fill with anything else
-    const others = products.filter((p) => p.slug !== product.slug)
-    const related = [
-        ...others.filter((p) => p.categorySlug === product.categorySlug),
-        ...others.filter((p) => p.categorySlug !== product.categorySlug),
-    ].slice(0, 3)
+    let related = await getRelatedProducts(product, 3)
+    if (related.length < 3) {
+        const all = await getPublishedProducts()
+        const taken = new Set([product.id, ...related.map((r) => r.id)])
+        related = [...related, ...all.filter((p) => !taken.has(p.id))].slice(0, 3)
+    }
 
     const low = product.stock > 0 && product.stock < LOW_STOCK_BELOW
-    const details =
-        product.details ??
-        [
+    const details = product.details?.length
+        ? product.details
+        : [
             { label: "Category", value: categoryTitle },
             { label: "Availability", value: product.stock > 0 ? "In stock" : "Sold out" },
             { label: "Shipping", value: "[Details]" },
@@ -131,7 +125,7 @@ async function ProductContent({ params }: { params: Params }) {
                         category={product.category}
                         price={product.price}
                         sizes={product.sizes}
-                        defaultSize={product.defaultSize}
+                        defaultSize={product.sizes?.[0]}
                         stock={product.stock}
                     />
 

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useTransition } from "react"
 import { MoreHorizontal, Package, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,11 +21,10 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table"
-import type { Product } from "@/lib/data"
+import type { StoredProduct } from "@/lib/products"
 import { cn } from "@/lib/utils"
 import { formatPrice } from "@/lib/format"
-
-const formatINR = (n: number) => `₹${n.toLocaleString("en-IN")}`
+import { toggleProductStatusAction, deleteProductAction } from "@/app/(admin)/admin/products/row-actions"
 
 const pill = {
     green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-transparent",
@@ -46,36 +45,31 @@ function StockCell({ stock, threshold = 5 }: { stock: number; threshold?: number
     )
 }
 
-export function ProductsTable({ initial }: { initial: Product[] }) {
-    const [items, setItems] = useState(initial)
+export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
     const [query, setQuery] = useState("")
+    const [pending, startTransition] = useTransition()
 
+    // The list comes straight from the server. After an action runs, the page re-renders with fresh data.
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase()
-        if (!q) return items
-        return items.filter(
+        if (!q) return initial
+        return initial.filter(
             (p) =>
                 p.name.toLowerCase().includes(q) ||
                 p.category.toLowerCase().includes(q),
         )
-    }, [items, query])
+    }, [initial, query])
 
     const toggleStatus = (id: string) =>
-        setItems((prev) =>
-            prev.map((p) =>
-                p.id === id
-                    ? {
-                        ...p,
-                        status:
-                            (p.status ?? "published") === "published" ? "draft" : "published",
-                    }
-                    : p,
-            ),
-        )
+        startTransition(async () => {
+            await toggleProductStatusAction(id)
+        })
 
     const remove = (id: string, name: string) => {
         if (window.confirm(`Delete "${name}"? This can't be undone.`)) {
-            setItems((prev) => prev.filter((p) => p.id !== id))
+            startTransition(async () => {
+                await deleteProductAction(id)
+            })
         }
     }
 
@@ -95,7 +89,7 @@ export function ProductsTable({ initial }: { initial: Product[] }) {
                 />
             </div>
 
-            <div className="overflow-x-auto rounded-xl border bg-card">
+            <div className={cn("overflow-x-auto rounded-xl border bg-card transition-opacity", pending && "opacity-60")}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -115,7 +109,7 @@ export function ProductsTable({ initial }: { initial: Product[] }) {
                                     colSpan={5}
                                     className="h-32 text-center text-muted-foreground"
                                 >
-                                    No products match “{query}”.
+                                    {query ? `No products match “${query}”.` : "No products yet."}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -173,11 +167,12 @@ export function ProductsTable({ initial }: { initial: Product[] }) {
                                                     >
                                                         Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => toggleStatus(p.id)}>
+                                                    <DropdownMenuItem disabled={pending} onClick={() => toggleStatus(p.id)}>
                                                         {status === "published" ? "Unpublish" : "Publish"}
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem
+                                                        disabled={pending}
                                                         className="text-destructive focus:text-destructive"
                                                         onClick={() => remove(p.id, p.name)}
                                                     >

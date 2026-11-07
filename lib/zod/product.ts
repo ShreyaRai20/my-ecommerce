@@ -11,6 +11,11 @@ const detailSchema = z.object({
   value: z.string().trim().min(1, "Enter a value").max(120, "Keep it under 120 characters"),
 })
 
+const imageSchema = z.object({
+  url: z.string().url(),
+  key: z.string(),
+})
+
 // Images come in the next step.
 export const productSchema = z
   .object({
@@ -37,6 +42,9 @@ export const productSchema = z
     variantLabel: z.string().trim().max(40, "Keep it under 40 characters"),
     variants: z.array(variantSchema).max(20, "Up to 20 variants"),
     details: z.array(detailSchema).max(20, "Up to 20 details"),
+
+    // images
+    images: z.array(imageSchema).max(8, "Up to 8 images"),
   })
   .refine((d) => d.comparePrice === undefined || d.comparePrice > d.price, {
     path: ["comparePrice"],

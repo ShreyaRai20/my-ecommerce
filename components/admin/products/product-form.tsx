@@ -10,17 +10,17 @@ import { Card } from "@/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { categories } from "@/lib/data"
 import { slugify } from "@/lib/slugify"
 import { cn } from "@/lib/utils"
 import { ProductFormValues, productSchema } from "@/lib/zod/product"
 import NumberField from "./number-field"
-import { createProductAction } from "@/app/(admin)/admin/products/actions"
-
-type CategoryOption = { id: string; slug: string; title: string }
+import { createProductAction, updateProductAction } from "@/app/(admin)/admin/products/actions"
+import { ImageUploader } from "./image-uploader"
 
 const selectClass =
     "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive"
+
+type CategoryOption = { id: string; slug: string; title: string }
 
 // A number cell for variant rows (price change, stock).
 function VariantNumber({
@@ -66,13 +66,22 @@ function VariantNumber({
     )
 }
 
-export default function ProductForm({ categories }: { categories: CategoryOption[] }) {
+export default function ProductForm({
+    categories,
+    productId,
+    initialValues,
+}: {
+    categories: CategoryOption[]
+    productId?: string // set when editing
+    initialValues?: ProductFormValues // set when editing
+}) {
     const router = useRouter()
+    const isEdit = !!productId
     const [formError, setFormError] = useState<string | null>(null)
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productSchema),
-        defaultValues: {
+        defaultValues: initialValues ?? {
             name: "",
             slug: "",
             description: "",
@@ -85,9 +94,12 @@ export default function ProductForm({ categories }: { categories: CategoryOption
             variantLabel: "",
             variants: [],
             details: [],
+            images: []
         },
         mode: "onTouched", // show errors after the field is left, then update as you type
     })
+
+    const [uploading, setUploading] = useState(false)
 
     const variants = useFieldArray({ control: form.control, name: "variants" })
     const details = useFieldArray({ control: form.control, name: "details" })
@@ -96,12 +108,14 @@ export default function ProductForm({ categories }: { categories: CategoryOption
     const variantsError = form.formState.errors.variants?.root?.message ?? form.formState.errors.variants?.message
     const variantLabel = form.watch("variantLabel").trim()
 
-    // Both header buttons validate first, then save with that status, then go back to the products table.
+    // Validate first, then save with that status, then go back to the products table.
     function submit(status: "draft" | "published") {
         setFormError(null)
         form.setValue("status", status)
         return form.handleSubmit(async (values) => {
-            const res = await createProductAction(values)
+            const res = isEdit
+                ? await updateProductAction(productId, values)
+                : await createProductAction(values)
             if (!res.ok) {
                 if (res.field === "slug") form.setError("slug", { message: res.error })
                 else setFormError(res.error)
@@ -116,19 +130,32 @@ export default function ProductForm({ categories }: { categories: CategoryOption
             {/* Header */}
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="font-heading text-4xl font-bold tracking-tight">Add product</h1>
-                    <p className="mt-1 text-muted-foreground">Fill in the details, then publish when ready</p>
+                    <h1 className="font-heading text-4xl font-bold tracking-tight">
+                        {isEdit ? "Edit product" : "Add product"}
+                    </h1>
+                    <p className="mt-1 text-muted-foreground">
+                        {isEdit ? "Update the details, then save" : "Fill in the details, then publish when ready"}
+                    </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" nativeButton={false} render={<Link href="/admin/products" />}>
                         Cancel
                     </Button>
-                    <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => submit("draft")}>
-                        {isSubmitting ? "Saving…" : "Save draft"}
-                    </Button>
-                    <Button type="button" disabled={isSubmitting} onClick={() => submit("published")}>
-                        {isSubmitting ? "Saving…" : "Publish"}
-                    </Button>
+                    {isEdit ? (
+                        // Edit mode: the Status card decides draft or published.
+                        <Button type="button" disabled={isSubmitting || uploading} onClick={() => submit(form.getValues("status"))}>
+                            {isSubmitting ? "Saving…" : "Save changes"}
+                        </Button>
+                    ) : (
+                        <>
+                            <Button type="button" variant="outline" disabled={isSubmitting || uploading} onClick={() => submit("draft")}>
+                                {isSubmitting ? "Saving…" : "Save draft"}
+                            </Button>
+                            <Button type="button" disabled={isSubmitting || uploading} onClick={() => submit("published")}>
+                                {isSubmitting ? "Saving…" : "Publish"}
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
 
@@ -157,8 +184,9 @@ export default function ProductForm({ categories }: { categories: CategoryOption
                                             aria-invalid={fieldState.invalid}
                                             onChange={(e) => {
                                                 field.onChange(e)
-                                                // Fill the slug automatically until the owner edits it by hand
-                                                if (!form.formState.dirtyFields.slug) {
+                                                // New products only: fill the slug until the owner edits it by hand.
+                                                // When editing, the slug stays put so the product's URL doesn't change.
+                                                if (!isEdit && !form.formState.dirtyFields.slug) {
                                                     form.setValue("slug", slugify(e.target.value), {
                                                         shouldValidate: form.formState.isSubmitted,
                                                     })
@@ -357,11 +385,26 @@ export default function ProductForm({ categories }: { categories: CategoryOption
                             )}
                         />
                         <p className="text-sm text-muted-foreground">
-                            Drafts are only visible to admins. “Save draft” and “Publish” above set this when you save.
+                            {isEdit
+                                ? "Drafts are only visible to admins."
+                                : "Drafts are only visible to admins. “Save draft” and “Publish” above set this when you save."}
                         </p>
                     </Card>
 
                     {/* Images card goes here next */}
+                    <Card className="gap-4 p-6">
+                        <h2 className="font-heading text-xl font-bold">Images</h2>
+                        <Controller
+                            name="images"
+                            control={form.control}
+                            render={({ field, fieldState }) => (
+                                <Field data-invalid={fieldState.invalid}>
+                                    <ImageUploader value={field.value} onChange={field.onChange} onUploadingChange={setUploading} />
+                                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                                </Field>
+                            )}
+                        />
+                    </Card>
 
                     <Card className="gap-4 p-6">
                         <h2 className="font-heading text-xl font-bold">Product details</h2>

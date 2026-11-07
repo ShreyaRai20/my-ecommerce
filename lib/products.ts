@@ -3,6 +3,7 @@ import type { Prisma } from "@/lib/generated/prisma/client"
 import type { Product } from "@/lib/data"
 import type { ProductFormValues } from "@/lib/zod/product"
 import { cacheLife, cacheTag } from "next/cache"
+import { deleteUploadedFiles } from "@/lib/utapi"
 
 export type ProductStatus = "draft" | "published"
 
@@ -45,10 +46,33 @@ function toProduct(p: Prisma.ProductGetPayload<{ include: typeof include }>): St
   }
 }
 
+/* ---------- Reads ---------- */
+
 // ADMIN ONLY: includes drafts, never cached. Use it inside <Suspense>.
 export async function getProducts(): Promise<StoredProduct[]> {
   const rows = await prisma.product.findMany({ include, orderBy: { createdAt: "desc" } })
   return rows.map(toProduct)
+}
+
+// ADMIN ONLY, never cached: one product as form values (prices back in rupees).
+export async function getProductForEdit(id: string): Promise<ProductFormValues | null> {
+  const p = await prisma.product.findUnique({ where: { id }, include })
+  if (!p) return null
+  return {
+    name: p.name,
+    slug: p.slug,
+    description: p.description,
+    category: p.category.slug,
+    status: p.status === "PUBLISHED" ? "published" : "draft",
+    price: p.price / 100,
+    comparePrice: p.comparePrice != null ? p.comparePrice / 100 : undefined,
+    stock: p.variants.length ? undefined : p.stock,
+    lowStockThreshold: p.lowStockThreshold,
+    variantLabel: p.variantLabel ?? "",
+    variants: p.variants.map((v) => ({ label: v.label, priceDelta: v.priceDelta / 100, stock: v.stock })),
+    details: p.details as { label: string; value: string }[],
+    images: p.images.map((i) => ({ url: i.url, key: i.key ?? "" })),
+  }
 }
 
 // STOREFRONT: published products only.
@@ -100,40 +124,86 @@ export async function getCategories() {
   })
 }
 
+/* ---------- Writes ---------- */
+
+// Fields shared by create and update.
+function toWriteData(data: ProductFormValues) {
+  const hasVariants = data.variants.length > 0
+  return {
+    name: data.name,
+    slug: data.slug,
+    description: data.description,
+    price: toPaise(data.price),
+    comparePrice: data.comparePrice != null ? toPaise(data.comparePrice) : null,
+    stock: hasVariants ? 0 : (data.stock ?? 0),
+    lowStockThreshold: data.lowStockThreshold,
+    category: { connect: { slug: data.category } },
+    variantLabel: hasVariants ? data.variantLabel : null,
+    details: data.details,
+  }
+}
+
+const toVariantRows = (data: ProductFormValues) =>
+  data.variants.map((v, i) => ({
+    label: v.label,
+    priceDelta: toPaise(v.priceDelta),
+    stock: v.stock,
+    position: i,
+  }))
+
+const toImageRows = (data: ProductFormValues) =>
+  data.images.map((img, i) => ({ url: img.url, key: img.key, position: i }))
+
+function toResult(e: unknown) {
+  const code = (e as { code?: string }).code
+  if (code === "P2002") return { ok: false as const, reason: "slug" as const }
+  if (code === "P2025") return { ok: false as const, reason: "category" as const } // missing category or product
+  throw e
+}
+
 export async function createProduct(data: ProductFormValues) {
   const published = data.status === "published"
-  const hasVariants = data.variants.length > 0
-
   try {
     await prisma.product.create({
       data: {
-        name: data.name,
-        slug: data.slug,
-        description: data.description,
+        ...toWriteData(data),
         status: published ? "PUBLISHED" : "DRAFT",
         publishedAt: published ? new Date() : null,
-        price: toPaise(data.price),
-        comparePrice: data.comparePrice != null ? toPaise(data.comparePrice) : null,
-        stock: hasVariants ? 0 : (data.stock ?? 0),
-        lowStockThreshold: data.lowStockThreshold,
-        category: { connect: { slug: data.category } },
-        variantLabel: hasVariants ? data.variantLabel : null,
-        variants: {
-          create: data.variants.map((v, i) => ({
-            label: v.label,
-            priceDelta: toPaise(v.priceDelta),
-            stock: v.stock,
-            position: i,
-          })),
-        },
-        details: data.details,
+        variants: { create: toVariantRows(data) },
+        images: { create: toImageRows(data) },
       },
     })
     return { ok: true as const }
   } catch (e) {
-    const code = (e as { code?: string }).code
-    if (code === "P2002") return { ok: false as const, reason: "slug" as const }
-    if (code === "P2025") return { ok: false as const, reason: "category" as const }
-    throw e
+    return toResult(e)
   }
+}
+
+export async function updateProduct(id: string, data: ProductFormValues) {
+  const existing = await prisma.product.findUnique({
+    where: { id },
+    select: { publishedAt: true, images: { select: { key: true } } },
+  })
+  if (!existing) return { ok: false as const, reason: "category" as const }
+
+  const published = data.status === "published"
+  try {
+    await prisma.product.update({
+      where: { id },
+      data: {
+        ...toWriteData(data),
+        status: published ? "PUBLISHED" : "DRAFT",
+        publishedAt: published ? (existing.publishedAt ?? new Date()) : existing.publishedAt,
+        variants: { deleteMany: {}, create: toVariantRows(data) },
+        images: { deleteMany: {}, create: toImageRows(data) },
+      },
+    })
+  } catch (e) {
+    return toResult(e)
+  }
+
+  // Delete files that were removed from this product.
+  const kept = new Set(data.images.map((i) => i.key))
+  await deleteUploadedFiles(existing.images.map((i) => i.key).filter((k) => k && !kept.has(k)))
+  return { ok: true as const }
 }

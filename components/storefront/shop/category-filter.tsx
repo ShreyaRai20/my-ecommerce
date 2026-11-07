@@ -1,17 +1,23 @@
 import Link from "next/link"
 import { cn } from "@/lib/utils"
-import { categories } from "@/lib/data"
+
+type CategoryOption = { id: string; slug: string; title: string }
 
 export default function CategoryFilter({
+    categories,
     active,
     q,
     sort,
 }: {
+    categories: CategoryOption[]
     active?: string
     q?: string
     sort?: string // pass only when it is not "featured"
 }) {
-    const items = [{ slug: undefined, title: "All" }, ...categories]
+    const items: { slug: string | undefined; title: string }[] = [
+        { slug: undefined, title: "All" },
+        ...categories,
+    ]
 
     // Keep the search text and sort order when the category changes.
     function hrefFor(slug?: string) {

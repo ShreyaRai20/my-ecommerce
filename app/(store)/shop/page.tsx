@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import { categories, products } from "@/lib/data"
+import { getCategories, getPublishedProducts } from "@/lib/products"
 import { applyFilters, parseSort } from "@/lib/shop"
 import ProductCard from "@/components/storefront/common/product-card"
 import CategoryFilter from "@/components/storefront/shop/category-filter"
@@ -26,6 +26,9 @@ export default function ShopPage({ searchParams }: { searchParams: SearchParams 
 async function ShopContent({ searchParams }: { searchParams: SearchParams }) {
     const { category: slug, q, sort: sortParam } = await searchParams
 
+    // Both reads are cached and only return published products.
+    const [categories, products] = await Promise.all([getCategories(), getPublishedProducts()])
+
     // /shop?category=crystals -> only crystals. Unknown category -> 404.
     const category = slug ? categories.find((c) => c.slug === slug) : undefined
     if (slug && !category) notFound()
@@ -43,6 +46,7 @@ async function ShopContent({ searchParams }: { searchParams: SearchParams }) {
 
             <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
                 <CategoryFilter
+                    categories={categories}
                     active={category?.slug}
                     q={q}
                     sort={sort === "featured" ? undefined : sort}
