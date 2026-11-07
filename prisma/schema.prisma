@@ -17,6 +17,14 @@ enum ProductStatus {
   PUBLISHED
 }
 
+enum OrderStatus {
+  PENDING // placed, not yet looked at
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model Category {
   id       String    @id @default(cuid())
   slug     String    @unique
@@ -47,6 +55,9 @@ model Product {
   images       ProductImage[]
   details      Json             @default("[]") // [{label:"Material", value:"Rudraksh"}]
 
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -76,4 +87,65 @@ model ProductImage {
   position  Int     @default(0) // 0 = main image
 
   @@index([productId, position])
+}
+
+// A logged-in user's saved cart. Stores only product, size and quantity,
+// never prices: those are read fresh from Product.
+model CartItem {
+  id          String   @id @default(cuid())
+  clerkUserId String
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size        String   @default("") // variant label; empty string if the product has no variants
+  quantity    Int
+  updatedAt   DateTime @updatedAt
+
+  @@unique([clerkUserId, productId, size])
+  @@index([clerkUserId])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      Int         @unique @default(autoincrement()) // friendly order number
+  clerkUserId String
+  status      OrderStatus @default(PENDING)
+
+  // Contact and delivery details
+  name    String
+  email   String?
+  phone   String
+  line1   String
+  line2   String?
+  city    String
+  state   String
+  pincode String
+  notes   String  @default("")
+
+  subtotal Int // paise
+  total    Int // paise (same as subtotal until shipping or tax exist)
+
+  items OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clerkUserId, createdAt])
+  @@index([status, createdAt])
+}
+
+// Name, price and image are copied at purchase time, so old orders stay
+// correct even if the product is edited or deleted later.
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name         String
+  variantLabel String?
+  image        String?
+  unitPrice    Int // paise
+  quantity     Int
+
+  @@index([orderId])
 }

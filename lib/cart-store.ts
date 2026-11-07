@@ -1,3 +1,4 @@
+// lib/cart-store.ts
 import { useSyncExternalStore } from "react"
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
@@ -12,6 +13,8 @@ export type CartItem = {
     size?: string
     qty: number
     stock: number
+    image?: string // main product image URL
+    unavailable?: boolean // set when a saved item can't be bought anymore
 }
 
 type NewItem = Omit<CartItem, "key" | "qty">
@@ -40,7 +43,15 @@ export const useCartStore = create<CartState>()(
                         return {
                             items: state.items.map((i) =>
                                 i.key === key
-                                    ? { ...i, stock: item.stock, qty: Math.min(item.stock, i.qty + qty) }
+                                    ? {
+                                          ...i,
+                                          // refresh with the latest product data
+                                          price: item.price,
+                                          stock: item.stock,
+                                          image: item.image ?? i.image,
+                                          unavailable: undefined,
+                                          qty: Math.min(item.stock, i.qty + qty),
+                                      }
                                     : i,
                             ),
                         }

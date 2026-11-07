@@ -1,6 +1,8 @@
+// components/storefront/cart/cart-view.tsx
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -34,6 +36,8 @@ export default function CartView() {
         )
     }
 
+    const hasUnavailable = items.some((i) => i.unavailable)
+
     return (
         <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
             <ul className="flex flex-col gap-4">
@@ -44,9 +48,13 @@ export default function CartView() {
                                 href={`/shop/${item.slug}`}
                                 tabIndex={-1}
                                 aria-hidden
-                                className="block size-20 shrink-0 overflow-hidden rounded-lg sm:size-24"
+                                className="relative block size-20 shrink-0 overflow-hidden rounded-lg bg-accent sm:size-24"
                             >
-                                <PlaceholderArt className="size-full" />
+                                {item.image ? (
+                                    <Image src={item.image} alt="" fill sizes="96px" className="object-cover" />
+                                ) : (
+                                    <PlaceholderArt className="size-full" />
+                                )}
                             </Link>
 
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -59,6 +67,11 @@ export default function CartView() {
                                 </Link>
                                 {item.size && (
                                     <p className="text-sm text-muted-foreground">Size: {item.size}</p>
+                                )}
+                                {item.unavailable && (
+                                    <p role="alert" className="text-sm font-medium text-destructive">
+                                        No longer available. Please remove it to continue.
+                                    </p>
                                 )}
 
                                 <div className="mt-2 flex items-center gap-3">
@@ -78,7 +91,7 @@ export default function CartView() {
                                         <button
                                             type="button"
                                             aria-label={`Increase quantity of ${item.name}`}
-                                            disabled={item.qty >= item.stock}
+                                            disabled={item.qty >= item.stock || item.qty >= 10}
                                             onClick={() => setQty(item.key, item.qty + 1)}
                                             className="grid h-full w-9 place-items-center text-muted-foreground disabled:opacity-40"
                                         >
@@ -128,10 +141,15 @@ export default function CartView() {
                     <span className="font-semibold">Total</span>
                     <span className="font-heading text-2xl font-bold">{formatPrice(subtotal)}</span>
                 </div>
-                {/* TODO(backend): start checkout / payment */}
-                <Button size="lg" className="h-12 w-full">
-                    Checkout
-                </Button>
+                {hasUnavailable ? (
+                    <Button size="lg" className="h-12 w-full" disabled>
+                        Checkout
+                    </Button>
+                ) : (
+                    <Button size="lg" className="h-12 w-full" nativeButton={false} render={<Link href="/checkout" />}>
+                        Checkout
+                    </Button>
+                )}
                 <Button variant="ghost" nativeButton={false} render={<Link href="/shop" />}>
                     Continue shopping
                 </Button>

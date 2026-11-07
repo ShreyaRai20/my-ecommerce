@@ -1,3 +1,4 @@
+// components/storefront/shop/product-purchase.tsx
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -5,7 +6,10 @@ import { useRouter } from "next/navigation"
 import { Check, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { formatPrice } from "@/lib/format"
 import { useCartStore } from "@/lib/cart-store"
+
+type Variant = { label: string; priceDelta: number; stock: number }
 
 type Props = {
     productId: string
@@ -13,33 +17,36 @@ type Props = {
     name: string
     category: string
     price: number
-    stock: number
-    sizes?: string[]
-    defaultSize?: string
+    stock: number // used when the product has no variants
+    variants?: Variant[]
+    image?: string
 }
 
-export function ProductPurchase({
-    productId,
-    slug,
-    name,
-    category,
-    price,
-    stock,
-    sizes,
-    defaultSize,
-}: Props) {
+export function ProductPurchase({ productId, slug, name, category, price, stock, variants, image }: Props) {
     const router = useRouter()
     const addToCart = useCartStore((s) => s.add)
-    const [size, setSize] = useState(defaultSize ?? sizes?.[0])
+    const hasVariants = !!variants && variants.length > 0
+    const [size, setSize] = useState<string | undefined>(variants?.[0]?.label)
     const [qty, setQty] = useState(1)
     const [added, setAdded] = useState(false)
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-    const soldOut = stock <= 0
+
+    // Price and stock follow the selected size.
+    const current = hasVariants ? variants.find((v) => v.label === size) : undefined
+    const unitPrice = price + (current?.priceDelta ?? 0)
+    const availableStock = hasVariants ? (current?.stock ?? 0) : stock
+    const soldOut = availableStock <= 0
+    const showSizePrice = hasVariants && variants.some((v) => v.priceDelta !== 0)
 
     useEffect(() => () => clearTimeout(timer.current), [])
 
+    function chooseSize(label: string) {
+        setSize(label)
+        setQty(1)
+    }
+
     function put() {
-        addToCart({ productId, slug, name, category, price, size, stock }, qty)
+        addToCart({ productId, slug, name, category, price: unitPrice, size, stock: availableStock }, qty)
     }
 
     function handleAdd() {
@@ -51,35 +58,41 @@ export function ProductPurchase({
 
     function handleBuyNow() {
         put()
-        router.push("/cart")
+        router.push("/checkout")
     }
 
     return (
         <div className="flex flex-col gap-6">
-            {sizes && sizes.length > 0 && (
+            {hasVariants && (
                 <div className="flex flex-col gap-3">
                     <span id="size-label" className="text-sm font-medium text-muted-foreground">
                         Bead size
                     </span>
                     <div role="radiogroup" aria-labelledby="size-label" className="flex flex-wrap gap-3">
-                        {sizes.map((s) => (
+                        {variants.map((v) => (
                             <button
-                                key={s}
+                                key={v.label}
                                 type="button"
                                 role="radio"
-                                aria-checked={size === s}
-                                onClick={() => setSize(s)}
+                                aria-checked={size === v.label}
+                                disabled={v.stock <= 0}
+                                onClick={() => chooseSize(v.label)}
                                 className={cn(
-                                    "rounded-lg border px-5 py-3 text-sm font-medium transition-colors",
-                                    size === s
+                                    "rounded-lg border px-5 py-3 text-sm font-medium transition-colors disabled:opacity-40 disabled:line-through",
+                                    size === v.label
                                         ? "border-primary/40 bg-accent text-primary"
                                         : "bg-card text-muted-foreground hover:border-primary/40",
                                 )}
                             >
-                                {s}
+                                {v.label}
                             </button>
                         ))}
                     </div>
+                    {showSizePrice && (
+                        <p className="text-sm text-muted-foreground">
+                            Price for this size: <span className="font-semibold text-foreground">{formatPrice(unitPrice)}</span>
+                        </p>
+                    )}
                 </div>
             )}
 
@@ -100,8 +113,8 @@ export function ProductPurchase({
                     <button
                         type="button"
                         aria-label="Increase quantity"
-                        disabled={qty >= stock}
-                        onClick={() => setQty((q) => Math.min(stock, q + 1))}
+                        disabled={qty >= availableStock || qty >= 10}
+                        onClick={() => setQty((q) => Math.min(availableStock, 10, q + 1))}
                         className="grid h-full w-11 place-items-center text-muted-foreground disabled:opacity-40"
                     >
                         <Plus className="size-4" />

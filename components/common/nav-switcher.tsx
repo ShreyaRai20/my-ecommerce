@@ -5,10 +5,10 @@ import { AdminNav } from "../admin/admin-nav";
 import { MainNav } from "./main-nav";
 import Link from "next/link";
 
-export function NavSwitcher({ links, isAdmin }: { links: { href: string; label: string }[]; isAdmin: boolean }) {
+export function NavSwitcher({ links, getIsAdmin }: { links: { href: string; label: string }[]; getIsAdmin: boolean }) {
     const pathname = usePathname();
-    const inAdmin = isAdmin && pathname.startsWith("/admin");
+    const inAdmin = getIsAdmin && pathname.startsWith("/admin");
 
     if (inAdmin) return <AdminNav />;
-    return <MainNav links={isAdmin ? [...links, { href: "/admin", label: "Admin" }] : links} />;
+    return <MainNav links={getIsAdmin ? [...links, { href: "/admin", label: "Admin" }] : links} />;
 }

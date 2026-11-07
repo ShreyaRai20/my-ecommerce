@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
-import { isAdmin } from "@/lib/auth"
+import { getIsAdmin } from "@/lib/auth"
 import { createProduct, updateProduct } from "@/lib/products"
 import { productSchema, type ProductFormValues } from "@/lib/zod/product"
 
@@ -9,7 +9,7 @@ type Result = { ok: true } | { ok: false; error: string; field?: "slug" }
 
 export async function createProductAction(values: ProductFormValues): Promise<Result> {
     // Server actions can be called by anyone, so the admin check lives here.
-    if (!(await isAdmin())) return { ok: false, error: "You don't have permission to do this." }
+    if (!(await getIsAdmin())) return { ok: false, error: "You don't have permission to do this." }
 
     const parsed = productSchema.safeParse(values)
     if (!parsed.success) return { ok: false, error: "Please check the form and try again." }
@@ -27,7 +27,7 @@ export async function createProductAction(values: ProductFormValues): Promise<Re
 }
 
 export async function updateProductAction(id: string, values: ProductFormValues): Promise<Result> {
-    if (!(await isAdmin())) return { ok: false, error: "You don't have permission to do this." }
+    if (!(await getIsAdmin())) return { ok: false, error: "You don't have permission to do this." }
 
     const parsed = productSchema.safeParse(values)
     if (!parsed.success) return { ok: false, error: "Please check the form and try again." }

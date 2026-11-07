@@ -124,8 +124,7 @@ async function ProductContent({ params }: { params: Params }) {
                         name={product.name}
                         category={product.category}
                         price={product.price}
-                        sizes={product.sizes}
-                        defaultSize={product.sizes?.[0]}
+                        variants={product.variants}
                         stock={product.stock}
                     />
 

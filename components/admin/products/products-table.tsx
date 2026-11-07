@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { useMemo, useState, useTransition } from "react"
-import { MoreHorizontal, Package, Search } from "lucide-react"
+import { MoreHorizontal, Package, Search, Star } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,13 +26,15 @@ import type { StoredProduct } from "@/lib/products"
 import { cn } from "@/lib/utils"
 import { formatPrice } from "@/lib/format"
 import { toggleProductStatusAction, deleteProductAction } from "@/app/(admin)/admin/products/row-actions"
-import Image from "next/image"
 
 const pill = {
     green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-transparent",
     amber: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-transparent",
     red: "bg-red-500/15 text-red-700 dark:text-red-400 border-transparent",
+    primary: "bg-primary/15 text-primary border-transparent",
 }
+
+const COLUMN_COUNT = 8
 
 function StockCell({ stock, threshold = 5 }: { stock: number; threshold?: number }) {
     return (
@@ -57,7 +60,8 @@ export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
         return initial.filter(
             (p) =>
                 p.name.toLowerCase().includes(q) ||
-                p.category.toLowerCase().includes(q),
+                p.category.toLowerCase().includes(q) ||
+                p.slug.toLowerCase().includes(q),
         )
     }, [initial, query])
 
@@ -96,7 +100,10 @@ export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
                         <TableRow>
                             <TableHead>Product</TableHead>
                             <TableHead>Price</TableHead>
+                            <TableHead>Compare-at</TableHead>
                             <TableHead>Stock</TableHead>
+                            <TableHead>Variants</TableHead>
+                            <TableHead>Featured</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead className="w-12">
                                 <span className="sr-only">Actions</span>
@@ -107,7 +114,7 @@ export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
                         {filtered.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={5}
+                                    colSpan={COLUMN_COUNT}
                                     className="h-32 text-center text-muted-foreground"
                                 >
                                     {query ? `No products match “${query}”.` : "No products yet."}
@@ -116,18 +123,17 @@ export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
                         ) : (
                             filtered.map((p) => {
                                 const status = p.status ?? "published"
+                                const variantCount = p.variants?.length ?? 0
                                 return (
                                     <TableRow key={p.id}>
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-                                                    <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-accent text-primary">
-                                                        {p.images?.[0] ? (
-                                                            <Image src={p.images[0]} alt="" fill sizes="40px" className="object-cover" />
-                                                        ) : (
-                                                            <Package className="size-5" aria-hidden />
-                                                        )}
-                                                    </div>
+                                                <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-accent text-primary">
+                                                    {p.images?.[0] ? (
+                                                        <Image src={p.images[0]} alt="" fill sizes="40px" className="object-cover" />
+                                                    ) : (
+                                                        <Package className="size-5" aria-hidden />
+                                                    )}
                                                 </div>
                                                 <div className="min-w-0">
                                                     <Link
@@ -144,7 +150,38 @@ export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
                                         </TableCell>
                                         <TableCell>{formatPrice(p.price)}</TableCell>
                                         <TableCell>
+                                            {p.comparePrice != null ? (
+                                                <span className="text-muted-foreground line-through">
+                                                    {formatPrice(p.comparePrice)}
+                                                </span>
+                                            ) : (
+                                                <span className="text-muted-foreground">—</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
                                             <StockCell stock={p.stock} threshold={p.lowStockThreshold} />
+                                        </TableCell>
+                                        <TableCell>
+                                            {variantCount > 0 ? (
+                                                <span>
+                                                    {variantCount}
+                                                    {p.variantLabel ? (
+                                                        <span className="text-muted-foreground"> · {p.variantLabel}</span>
+                                                    ) : null}
+                                                </span>
+                                            ) : (
+                                                <span className="text-muted-foreground">—</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {p.featured ? (
+                                                <Badge className={pill.primary}>
+                                                    <Star className="size-3 fill-current" aria-hidden />
+                                                    Featured
+                                                </Badge>
+                                            ) : (
+                                                <span className="text-muted-foreground">—</span>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <Badge

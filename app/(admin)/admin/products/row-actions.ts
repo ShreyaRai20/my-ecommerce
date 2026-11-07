@@ -1,12 +1,12 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
-import { isAdmin } from "@/lib/auth"
+import { getIsAdmin } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { deleteUploadedFiles } from "@/lib/utapi"
 
 async function guard() {
-  if (!(await isAdmin())) throw new Error("Forbidden")
+  if (!(await getIsAdmin())) throw new Error("Forbidden")
 }
 
 function refresh() {
