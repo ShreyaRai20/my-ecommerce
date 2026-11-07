@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache"
 import { isAdmin } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { deleteUploadedFiles } from "@/lib/utapi"
 
 async function guard() {
   if (!(await isAdmin())) throw new Error("Forbidden")
