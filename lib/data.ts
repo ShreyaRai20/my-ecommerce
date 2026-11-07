@@ -12,15 +12,23 @@ export type Service = {
 
 export type Category = { id: string; slug: string; title: string }
 
+export type ProductStatus = "draft" | "published"
+
 export type Product = {
   id: string
   slug: string
   name: string
   category: string
-  categorySlug: string 
+  categorySlug: string
   price: number
   stock: number
   featured?: boolean
+  // added for admin + product page
+  status?: ProductStatus // undefined is treated as "published"
+  lowStockThreshold?: number // defaults to 5
+  description?: string
+  sizes?: string[]
+  details?: { label: string; value: string }[]
 }
 
 export const services: Service[] = [
@@ -39,7 +47,6 @@ export const categories: Category[] = [
   { id: "c4", slug: "vastu-items", title: "Vastu items" },
 ]
 
- 
 export const products: Product[] = [
   // Rudraksh
   { id: "p1", slug: "5-mukhi-rudraksh-mala", name: "5 Mukhi Rudraksh Mala", category: "Rudraksh", categorySlug: "rudraksh", price: 1999, stock: 2, featured: true },
@@ -50,6 +57,7 @@ export const products: Product[] = [
   { id: "p5", slug: "amethyst-pyramid", name: "Amethyst Pyramid", category: "Crystals", categorySlug: "crystals", price: 1450, stock: 14, featured: true },
   { id: "p6", slug: "clear-quartz-point", name: "Clear Quartz Point", category: "Crystals", categorySlug: "crystals", price: 599, stock: 20 },
   { id: "p7", slug: "selenite-wand", name: "Selenite Wand", category: "Crystals", categorySlug: "crystals", price: 450, stock: 0 },
+  { id: "p14", slug: "sphatik-mala", name: "Sphatik Mala", category: "Crystals", categorySlug: "crystals", price: 950, stock: 18, status: "draft" },
   // Oracle & tarot cards
   { id: "p8", slug: "rider-waite-tarot-deck", name: "Rider-Waite Tarot Deck", category: "Oracle & tarot cards", categorySlug: "oracle-tarot-cards", price: 1250, stock: 24, featured: true },
   { id: "p9", slug: "angel-oracle-cards", name: "Angel Oracle Cards", category: "Oracle & tarot cards", categorySlug: "oracle-tarot-cards", price: 1100, stock: 9 },

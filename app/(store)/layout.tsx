@@ -1,12 +1,12 @@
-import { ClerkProvider } from "@clerk/nextjs";
-import { ReactNode } from "react";
+import Navbar from "@/components/common/navbar";
+import Footer from "@/components/common/footer";
 
-export default function StoreLayout({ children }: { children: ReactNode }) {
+export default function StoreLayout({ children }: { children: React.ReactNode }) {
     return (
-        <main>
-            <ClerkProvider>
-                {children}
-            </ClerkProvider>
-        </main>
-    )
+        <>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+        </>
+    );
 }

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "f1fa9af2-4ce8-4aeb-b073-6b63fe31d302",
+    "slug": "momo-mala-m",
+    "name": "momo mala m",
+    "category": "Rudraksh",
+    "categorySlug": "rudraksh",
+    "price": 900,
+    "stock": 70,
+    "featured": false,
+    "status": "published",
+    "description": "momo",
+    "comparePrice": 1000,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "4bfcdf26-ae1d-478b-91b4-2a1793eb1720",
+    "slug": "momo-mala",
+    "name": "momo mala",
+    "category": "Rudraksh",
+    "categorySlug": "rudraksh",
+    "price": 900,
+    "stock": 70,
+    "featured": false,
+    "status": "published",
+    "description": "momo",
+    "comparePrice": 1000,
+    "lowStockThreshold": 5
+  }
+]
