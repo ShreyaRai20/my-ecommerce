@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <div className="flex flex-col gap-12">
+      <div className="space-y-12">
         <Sessions />
         <Categories />
         <FeaturedProducts />

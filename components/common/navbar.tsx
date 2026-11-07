@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Show, UserButton } from "@clerk/nextjs";
-import { Moon, Search, ShoppingBag } from "lucide-react";
+import { Menu, Moon, Search, ShoppingBag } from "lucide-react";
 import { Button } from "../ui/button";
 import { ThemeToggle } from "./theme-toggle";
+import { MobileMenu } from "./mobile-menu";
 
 const links = [
     { href: "/sessions", label: "Sessions" },
@@ -17,15 +18,32 @@ export default function Navbar() {
         <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
             <nav
                 aria-label="Main"
-                className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6"
+                className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6"
             >
+                {/* Hamburger (mobile) */}
+                <Suspense
+                    fallback={
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="md:hidden"
+                            aria-label="Open menu"
+                            disabled
+                        >
+                            <Menu />
+                        </Button>
+                    }
+                >
+                    <MobileMenu links={links} />
+                </Suspense>
+
                 {/* Logo */}
                 <Link
                     href="/"
                     className="flex items-center gap-2 font-heading text-lg font-bold sm:text-xl"
                 >
                     <Moon className="size-6 fill-primary text-primary" aria-hidden />
-                    <span>Dr. Geetanjali Saxena</span>
+                    <span className="hidden min-[380px]:inline">Dr. Geetanjali Saxena</span>
                 </Link>
 
                 {/* Links (desktop) */}
@@ -44,7 +62,12 @@ export default function Navbar() {
 
                 {/* Actions */}
                 <div className="ml-auto flex items-center gap-2">
-                    <Button variant="ghost" size="icon" aria-label="Search">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Search"
+                        className="hidden md:inline-flex"
+                    >
                         <Search />
                     </Button>
                     <Button
@@ -65,13 +88,14 @@ export default function Navbar() {
                         <Show when="signed-out">
                             <Button
                                 variant="ghost"
+                                className="hidden md:inline-flex"
                                 nativeButton={false}
                                 render={<Link href="/auth/sign-in" />}
                             >
                                 Sign in
                             </Button>
                             <Button
-                                className="hidden sm:inline-flex"
+                                className="hidden md:inline-flex"
                                 nativeButton={false}
                                 render={<Link href="/auth/sign-up" />}
                             >

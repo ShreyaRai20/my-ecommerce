@@ -4,7 +4,7 @@ import PlaceholderArt from "../common/placeholder-art"
 
 export default function Hero() {
     return (
-        <section className="mx-auto flex max-w-7xl flex-wrap items-center gap-10 px-4 py-12 sm:px-6 md:py-20">
+        <section className="mx-auto flex max-w-7xl flex-wrap items-center gap-10 px-4 py-12 sm:px-6">
             <div className="flex min-w-[280px] flex-1 basis-[420px] flex-col gap-5">
                 <span className="w-fit rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
                     Astrology, tarot &amp; healing

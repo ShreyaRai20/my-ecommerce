@@ -2,12 +2,14 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { categories, products } from "@/lib/data"
+import { applyFilters, parseSort } from "@/lib/shop"
 import ProductCard from "@/components/storefront/common/product-card"
 import CategoryFilter from "@/components/storefront/shop/category-filter"
+import ShopToolbar from "@/components/storefront/shop/shop-toolbar"
 
 export const metadata: Metadata = { title: "Shop" }
 
-type SearchParams = Promise<{ category?: string }>
+type SearchParams = Promise<{ category?: string; q?: string; sort?: string }>
 
 // The page itself does NOT read searchParams. It only passes the promise down,
 // so Next.js can prerender this shell and stream the products in.
@@ -22,13 +24,14 @@ export default function ShopPage({ searchParams }: { searchParams: SearchParams 
 }
 
 async function ShopContent({ searchParams }: { searchParams: SearchParams }) {
-    const { category: slug } = await searchParams
+    const { category: slug, q, sort: sortParam } = await searchParams
 
     // /shop?category=crystals -> only crystals. Unknown category -> 404.
     const category = slug ? categories.find((c) => c.slug === slug) : undefined
     if (slug && !category) notFound()
 
-    const items = category ? products.filter((p) => p.categorySlug === category.slug) : products
+    const sort = parseSort(sortParam)
+    const items = applyFilters(products, { category: category?.slug, q, sort })
 
     return (
         <>
@@ -38,15 +41,26 @@ async function ShopContent({ searchParams }: { searchParams: SearchParams }) {
                 </h1>
             </header>
 
-            <div className="mb-8">
-                <CategoryFilter active={category?.slug} />
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                <CategoryFilter
+                    active={category?.slug}
+                    q={q}
+                    sort={sort === "featured" ? undefined : sort}
+                />
+                <ShopToolbar />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {items.map((p) => (
-                    <ProductCard key={p.id} product={p} />
-                ))}
-            </div>
+            {items.length ? (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {items.map((p) => (
+                        <ProductCard key={p.id} product={p} />
+                    ))}
+                </div>
+            ) : (
+                <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
+                    No products found. Try a different search or category.
+                </p>
+            )}
         </>
     )
 }

@@ -2,17 +2,35 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { categories } from "@/lib/data"
 
-export default function CategoryFilter({ active }: { active?: string }) {
+export default function CategoryFilter({
+    active,
+    q,
+    sort,
+}: {
+    active?: string
+    q?: string
+    sort?: string // pass only when it is not "featured"
+}) {
     const items = [{ slug: undefined, title: "All" }, ...categories]
+
+    // Keep the search text and sort order when the category changes.
+    function hrefFor(slug?: string) {
+        const p = new URLSearchParams()
+        if (slug) p.set("category", slug)
+        if (q) p.set("q", q)
+        if (sort) p.set("sort", sort)
+        const qs = p.toString()
+        return qs ? `/shop?${qs}` : "/shop"
+    }
 
     return (
         <nav aria-label="Product categories" className="flex flex-wrap gap-2">
             {items.map((c) => {
-                const isActive = (c.slug ?? undefined) === active
+                const isActive = c.slug === active
                 return (
                     <Link
                         key={c.slug ?? "all"}
-                        href={c.slug ? `/shop?category=${c.slug}` : "/shop"}
+                        href={hrefFor(c.slug)}
                         scroll={false}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
