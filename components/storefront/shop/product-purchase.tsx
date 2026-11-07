@@ -1,28 +1,57 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { Check, Minus, Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { useCartStore } from "@/lib/cart-store"
 
 type Props = {
-    productId: string;
-    sizes?: string[];
-    defaultSize?: string;
-    stock: number;
-};
+    productId: string
+    slug: string
+    name: string
+    category: string
+    price: number
+    stock: number
+    sizes?: string[]
+    defaultSize?: string
+}
 
-export function ProductPurchase({ productId, sizes, defaultSize, stock }: Props) {
-    const [size, setSize] = useState(defaultSize ?? sizes?.[0]);
-    const [qty, setQty] = useState(1);
-    const soldOut = stock <= 0;
+export function ProductPurchase({
+    productId,
+    slug,
+    name,
+    category,
+    price,
+    stock,
+    sizes,
+    defaultSize,
+}: Props) {
+    const router = useRouter()
+    const addToCart = useCartStore((s) => s.add)
+    const [size, setSize] = useState(defaultSize ?? sizes?.[0])
+    const [qty, setQty] = useState(1)
+    const [added, setAdded] = useState(false)
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+    const soldOut = stock <= 0
 
-    // TODO(backend): wire to cart state / server action.
-    function addToCart() {
-        console.log("add to cart", { productId, size, qty });
+    useEffect(() => () => clearTimeout(timer.current), [])
+
+    function put() {
+        addToCart({ productId, slug, name, category, price, size, stock }, qty)
     }
-    function buyNow() {
-        console.log("buy now", { productId, size, qty });
+
+    function handleAdd() {
+        put()
+        setAdded(true)
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setAdded(false), 1800)
+    }
+
+    function handleBuyNow() {
+        put()
+        router.push("/cart")
     }
 
     return (
@@ -79,19 +108,27 @@ export function ProductPurchase({ productId, sizes, defaultSize, stock }: Props)
                     </button>
                 </div>
 
-                <Button size="lg" className="h-12 min-w-40 flex-1" disabled={soldOut} onClick={addToCart}>
-                    {soldOut ? "Sold out" : "Add to cart"}
+                <Button size="lg" className="h-12 min-w-40 flex-1" disabled={soldOut} onClick={handleAdd}>
+                    {soldOut ? (
+                        "Sold out"
+                    ) : added ? (
+                        <>
+                            <Check /> Added
+                        </>
+                    ) : (
+                        "Add to cart"
+                    )}
                 </Button>
                 <Button
                     size="lg"
                     variant="outline"
                     className="h-12 flex-1 sm:flex-none sm:px-10"
                     disabled={soldOut}
-                    onClick={buyNow}
+                    onClick={handleBuyNow}
                 >
                     Buy now
                 </Button>
             </div>
         </div>
-    );
+    )
 }

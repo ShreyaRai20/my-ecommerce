@@ -126,6 +126,10 @@ async function ProductContent({ params }: { params: Params }) {
 
                     <ProductPurchase
                         productId={String(product.id)}
+                        slug={product.slug}
+                        name={product.name}
+                        category={product.category}
+                        price={product.price}
                         sizes={product.sizes}
                         defaultSize={product.defaultSize}
                         stock={product.stock}

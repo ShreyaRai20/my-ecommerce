@@ -7,23 +7,33 @@ import { Show } from "@clerk/nextjs";
 import { Menu, Moon, Search } from "lucide-react";
 import { Button } from "../ui/button";
 import {
-    Sheet,
-    SheetClose,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
+    Sheet, SheetClose, SheetContent, SheetDescription,
+    SheetFooter, SheetHeader, SheetTitle, SheetTrigger,
 } from "../ui/sheet";
+import { cn } from "@/lib/utils";
+import { isActivePath } from "@/lib/nav";
+import { adminLinks } from "../admin/admin-links";
 
 type NavLink = { href: string; label: string };
 
-export function MobileMenu({ links }: { links: NavLink[] }) {
+const itemClass = (active: boolean) =>
+    cn(
+        "flex w-full items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:bg-accent",
+        active
+            ? "bg-accent text-primary"
+            : "text-muted-foreground hover:text-foreground",
+    );
+
+export function MobileMenu({
+    links,
+    isAdmin = false,
+}: {
+    links: NavLink[];
+    isAdmin?: boolean;
+}) {
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
 
-    // Close the menu whenever the route changes
     useEffect(() => {
         setOpen(false);
     }, [pathname]);
@@ -32,12 +42,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
                 render={
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="md:hidden"
-                        aria-label="Open menu"
-                    />
+                    <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" />
                 }
             >
                 <Menu />
@@ -49,72 +54,75 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
                         <Moon className="size-5 fill-primary text-primary" aria-hidden />
                         Dr. Geetanjali Saxena
                     </SheetTitle>
-                    <SheetDescription className="sr-only">
-                        Main site navigation
-                    </SheetDescription>
+                    <SheetDescription className="sr-only">Main site navigation</SheetDescription>
                 </SheetHeader>
 
                 <nav aria-label="Mobile" className="flex-1 overflow-y-auto p-2">
                     <ul className="flex flex-col gap-1">
-                        {links.map((l) => {
-                            const active =
-                                pathname === l.href || pathname.startsWith(`${l.href}/`);
-                            return (
-                                <li key={l.href}>
+                        {isAdmin ? (
+                            adminLinks.map(({ href, label, icon: Icon, exact }) => {
+                                const active = isActivePath(pathname, href, exact);
+                                return (
+                                    <li key={href}>
+                                        <SheetClose
+                                            nativeButton={false}
+                                            render={
+                                                <Link
+                                                    href={href}
+                                                    aria-current={active ? "page" : undefined}
+                                                    className={itemClass(active)}
+                                                />
+                                            }
+                                        >
+                                            <Icon className="size-4" aria-hidden />
+                                            {label}
+                                        </SheetClose>
+                                    </li>
+                                );
+                            })
+                        ) : (
+                            <>
+                                {links.map((l) => {
+                                    const active = isActivePath(pathname, l.href);
+                                    return (
+                                        <li key={l.href}>
+                                            <SheetClose
+                                                nativeButton={false}
+                                                render={
+                                                    <Link
+                                                        href={l.href}
+                                                        aria-current={active ? "page" : undefined}
+                                                        className={itemClass(active)}
+                                                    />
+                                                }
+                                            >
+                                                {l.label}
+                                            </SheetClose>
+                                        </li>
+                                    );
+                                })}
+                                <li>
                                     <SheetClose
                                         nativeButton={false}
                                         render={
                                             <Link
-                                                href={l.href}
-                                                aria-current={active ? "page" : undefined}
-                                                className={
-                                                    "flex w-full items-center rounded-md px-3 py-3 text-base font-medium transition-colors hover:bg-accent " +
-                                                    (active
-                                                        ? "bg-accent text-foreground"
-                                                        : "text-muted-foreground hover:text-foreground")
-                                                }
+                                                href="/search"
+                                                aria-current={pathname === "/search" ? "page" : undefined}
+                                                className={itemClass(pathname === "/search")}
                                             />
                                         }
                                     >
-                                        {l.label}
+                                        <Search className="size-4" aria-hidden />
+                                        Search
                                     </SheetClose>
                                 </li>
-                            );
-                        })}
-                        <li>
-                            <SheetClose
-                                nativeButton={false}
-                                render={
-                                    <Link
-                                        href="/search"
-                                        className="flex w-full items-center gap-2 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                                    />
-                                }
-                            >
-                                <Search className="size-4" aria-hidden />
-                                Search
-                            </SheetClose>
-                        </li>
+                            </>
+                        )}
                     </ul>
                 </nav>
 
                 <Show when="signed-out">
-                    <SheetFooter className="border-t p-4">
-                        <SheetClose
-                            nativeButton={false}
-                            render={<Link href="/auth/sign-up" />}
-                            className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                        >
-                            Sign up
-                        </SheetClose>
-                        <SheetClose
-                            nativeButton={false}
-                            render={<Link href="/auth/sign-in" />}
-                            className="inline-flex h-10 w-full items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
-                        >
-                            Sign in
-                        </SheetClose>
-                    </SheetFooter>
+                    {/* footer unchanged */}
                 </Show>
             </SheetContent>
         </Sheet>

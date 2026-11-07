@@ -7,7 +7,11 @@ import { cn } from "@/lib/utils";
 function BeadsArt({ className }: { className?: string }) {
     const beads = Array.from({ length: 12 }, (_, i) => {
         const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-        return { x: 50 + 34 * Math.cos(a), y: 50 + 34 * Math.sin(a) };
+        // Rounded so server and browser print identical values (avoids hydration mismatch)
+        return {
+            x: Math.round((50 + 34 * Math.cos(a)) * 100) / 100,
+            y: Math.round((50 + 34 * Math.sin(a)) * 100) / 100,
+        };
     });
     return (
         <svg viewBox="0 0 100 100" className={className} aria-hidden>

@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Show, UserButton } from "@clerk/nextjs";
-import { Menu, Moon, Search, ShoppingBag } from "lucide-react";
+import { Menu, Moon, Search } from "lucide-react";   // re-add 
 import { Button } from "../ui/button";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileMenu } from "./mobile-menu";
+import { CartButton } from "./cart-button";
+import { AdminNav } from "../admin/admin-nav";
+import { MainNav } from "./main-nav";
+import { Show, UserButton } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 
 const links = [
     { href: "/sessions", label: "Sessions" },
@@ -13,7 +17,21 @@ const links = [
     { href: "/about", label: "About" },
 ];
 
-export default function Navbar() {
+function NavbarSkeleton() {
+    return (
+        <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+            <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
+                <div className="h-6 w-48 animate-pulse rounded bg-muted" />
+                <div className="ml-auto size-7 animate-pulse rounded-full bg-muted" />
+            </div>
+        </header>
+    );
+}
+
+async function NavbarContent() {
+    const { userId, sessionClaims } = await auth();
+    const isAdmin = !!userId && sessionClaims?.metadata?.role === "admin";
+
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
             <nav
@@ -34,7 +52,7 @@ export default function Navbar() {
                         </Button>
                     }
                 >
-                    <MobileMenu links={links} />
+                    <MobileMenu links={links} isAdmin={isAdmin} />
                 </Suspense>
 
                 {/* Logo */}
@@ -46,19 +64,9 @@ export default function Navbar() {
                     <span className="hidden min-[380px]:inline">Dr. Geetanjali Saxena</span>
                 </Link>
 
-                {/* Links (desktop) */}
-                <ul className="hidden items-center gap-1 md:flex">
-                    {links.map((l) => (
-                        <li key={l.href}>
-                            <Link
-                                href={l.href}
-                                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            >
-                                {l.label}
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
+                <Show when="signed-in">
+                    {isAdmin ? <AdminNav /> : <MainNav links={links} />}
+                </Show>
 
                 {/* Actions */}
                 <div className="ml-auto flex items-center gap-2">
@@ -70,15 +78,7 @@ export default function Navbar() {
                     >
                         <Search />
                     </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Cart"
-                        nativeButton={false}
-                        render={<Link href="/cart" />}
-                    >
-                        <ShoppingBag />
-                    </Button>
+                    <CartButton />
 
                     <Suspense fallback={<div className="size-7 rounded-full bg-muted" />}>
                         <ThemeToggle />
@@ -106,5 +106,13 @@ export default function Navbar() {
                 </div>
             </nav>
         </header>
+    );
+}
+
+export default function Navbar() {
+    return (
+        <Suspense fallback={<NavbarSkeleton />}>
+            <NavbarContent />
+        </Suspense>
     );
 }
