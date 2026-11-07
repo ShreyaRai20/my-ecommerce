@@ -2,9 +2,11 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { products } from "@/lib/data"
 import ProductCard from "../common/product-card"
+import { getFeaturedProducts } from "@/lib/products"
 
-export default function FeaturedProducts() {
-    const featured = products.filter((p) => p.featured)
+export default async function FeaturedProducts() {
+    const featured = await getFeaturedProducts(4)
+    if (featured.length === 0) return null
 
     return (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">

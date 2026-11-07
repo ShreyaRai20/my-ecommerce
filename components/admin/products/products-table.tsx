@@ -25,6 +25,7 @@ import type { StoredProduct } from "@/lib/products"
 import { cn } from "@/lib/utils"
 import { formatPrice } from "@/lib/format"
 import { toggleProductStatusAction, deleteProductAction } from "@/app/(admin)/admin/products/row-actions"
+import Image from "next/image"
 
 const pill = {
     green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-transparent",
@@ -120,7 +121,13 @@ export function ProductsTable({ initial }: { initial: StoredProduct[] }) {
                                         <TableCell>
                                             <div className="flex items-center gap-3">
                                                 <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-                                                    <Package className="size-5" aria-hidden />
+                                                    <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-accent text-primary">
+                                                        {p.images?.[0] ? (
+                                                            <Image src={p.images[0]} alt="" fill sizes="40px" className="object-cover" />
+                                                        ) : (
+                                                            <Package className="size-5" aria-hidden />
+                                                        )}
+                                                    </div>
                                                 </div>
                                                 <div className="min-w-0">
                                                     <Link

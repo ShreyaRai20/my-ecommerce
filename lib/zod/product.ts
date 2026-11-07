@@ -45,6 +45,8 @@ export const productSchema = z
 
     // images
     images: z.array(imageSchema).max(8, "Up to 8 images"),
+    // featured
+    featured: z.boolean(),
   })
   .refine((d) => d.comparePrice === undefined || d.comparePrice > d.price, {
     path: ["comparePrice"],

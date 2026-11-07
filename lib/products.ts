@@ -72,6 +72,7 @@ export async function getProductForEdit(id: string): Promise<ProductFormValues |
     variants: p.variants.map((v) => ({ label: v.label, priceDelta: v.priceDelta / 100, stock: v.stock })),
     details: p.details as { label: string; value: string }[],
     images: p.images.map((i) => ({ url: i.url, key: i.key ?? "" })),
+    featured: p.featured,
   }
 }
 
@@ -140,6 +141,7 @@ function toWriteData(data: ProductFormValues) {
     category: { connect: { slug: data.category } },
     variantLabel: hasVariants ? data.variantLabel : null,
     details: data.details,
+    featured: data.featured,
   }
 }
 
@@ -206,4 +208,18 @@ export async function updateProduct(id: string, data: ProductFormValues) {
   const kept = new Set(data.images.map((i) => i.key))
   await deleteUploadedFiles(existing.images.map((i) => i.key).filter((k) => k && !kept.has(k)))
   return { ok: true as const }
+}
+
+// STOREFRONT: featured, published products for the home page.
+export async function getFeaturedProducts(limit = 4): Promise<StoredProduct[]> {
+  "use cache"
+  cacheTag("products")
+  cacheLife("hours")
+  const rows = await prisma.product.findMany({
+    where: { status: "PUBLISHED", featured: true },
+    include,
+    take: limit,
+    orderBy: { publishedAt: "desc" },
+  })
+  return rows.map(toProduct)
 }

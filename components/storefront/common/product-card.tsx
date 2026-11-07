@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { formatPrice } from "@/lib/format"
 import type { Product } from "@/lib/data"
 import PlaceholderArt from "./placeholder-art"
+import Image from "next/image"
 
 // Show "Only N left" when stock is below this number
 const LOW_STOCK_BELOW = 5
@@ -12,11 +13,27 @@ export default function ProductCard({ product }: { product: Product }) {
     const soldOut = product.stock <= 0
     const low = !soldOut && product.stock < LOW_STOCK_BELOW
     const href = `/shop/${product.slug}`
+    const mainImage = product.images?.[0]
 
     return (
         <Card className="gap-3 p-4">
-            <Link href={href} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-lg">
-                <PlaceholderArt className="aspect-square" />
+            <Link
+                href={href}
+                tabIndex={-1}
+                aria-hidden
+                className="relative block aspect-square overflow-hidden rounded-lg bg-accent"
+            >
+                {mainImage ? (
+                    <Image
+                        src={mainImage}
+                        alt={product.name}
+                        fill
+                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover"
+                    />
+                ) : (
+                    <PlaceholderArt className="aspect-square" />
+                )}
             </Link>
 
             <div>

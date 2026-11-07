@@ -81,7 +81,7 @@ async function ProductContent({ params }: { params: Params }) {
     return (
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
             <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
-                <ProductGallery name={product.name} count={product.images?.length || 4} />
+                <ProductGallery name={product.name} images={product.images ?? []} />
 
                 <div className="flex flex-col gap-5">
                     <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">

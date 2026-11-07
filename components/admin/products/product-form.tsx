@@ -16,6 +16,8 @@ import { ProductFormValues, productSchema } from "@/lib/zod/product"
 import NumberField from "./number-field"
 import { createProductAction, updateProductAction } from "@/app/(admin)/admin/products/actions"
 import { ImageUploader } from "./image-uploader"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
 
 const selectClass =
     "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive"
@@ -87,6 +89,7 @@ export default function ProductForm({
             description: "",
             category: "",
             status: "draft",
+            featured: false,
             price: undefined,
             comparePrice: undefined,
             stock: undefined,
@@ -94,7 +97,7 @@ export default function ProductForm({
             variantLabel: "",
             variants: [],
             details: [],
-            images: []
+            images: [],
         },
         mode: "onTouched", // show errors after the field is left, then update as you type
     })
@@ -389,9 +392,31 @@ export default function ProductForm({
                                 ? "Drafts are only visible to admins."
                                 : "Drafts are only visible to admins. “Save draft” and “Publish” above set this when you save."}
                         </p>
+
+                        {/* Featured toggle */}
+                        <div className="flex items-start justify-between gap-4 border-t pt-4">
+                            <div>
+                                <Label htmlFor="featured" className="font-semibold">
+                                    Featured
+                                </Label>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Show this product in “Featured products” on the home page.
+                                </p>
+                            </div>
+                            <Controller
+                                name="featured"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <Switch
+                                        id="featured"
+                                        checked={!!field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                )}
+                            />
+                        </div>
                     </Card>
 
-                    {/* Images card goes here next */}
                     <Card className="gap-4 p-6">
                         <h2 className="font-heading text-xl font-bold">Images</h2>
                         <Controller

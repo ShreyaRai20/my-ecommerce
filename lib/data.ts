@@ -28,7 +28,8 @@ export type Product = {
   lowStockThreshold?: number // defaults to 5
   description?: string
   sizes?: string[]
-  details?: { label: string; value: string }[]
+  details?: { label: string; value: string }[],
+  images?: string[]
 }
 
 export const services: Service[] = [

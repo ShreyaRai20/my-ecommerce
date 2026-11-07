@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import Image from "next/image"
 
 // Placeholder bead-ring art, same look as the design. Replace with <Image> later.
 function BeadsArt({ className }: { className?: string }) {
@@ -23,39 +24,53 @@ function BeadsArt({ className }: { className?: string }) {
     );
 }
 
-export function ProductGallery({ name, count }: { name: string; count: number }) {
-    const [active, setActive] = useState(0);
+export function ProductGallery({ name, images }: { name: string; images: string[] }) {
+    const [active, setActive] = useState(0)
+    const hasImages = images.length > 0
+    const count = hasImages ? images.length : 1
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex aspect-[4/3.4] items-center justify-center rounded-3xl bg-accent">
-                <BeadsArt className="w-1/3 max-w-60" />
-                <span className="sr-only">
-                    {name}, image {active + 1} of {count}
-                </span>
+            <div className="relative flex aspect-[4/3.4] items-center justify-center overflow-hidden rounded-3xl bg-accent">
+                {hasImages ? (
+                    <Image
+                        key={images[active]}
+                        src={images[active]}
+                        alt={`${name}, image ${active + 1} of ${count}`}
+                        fill
+                        priority={active === 0}
+                        sizes="(min-width: 1024px) 55vw, 100vw"
+                        className="object-cover"
+                    />
+                ) : (
+                    <>
+                        <BeadsArt className="w-1/3 max-w-60" />
+                        <span className="sr-only">{name}</span>
+                    </>
+                )}
             </div>
 
-            <div className="grid grid-cols-4 gap-3" role="group" aria-label="Product images">
-                {Array.from({ length: count }, (_, i) => (
-                    <button
-                        key={i}
-                        type="button"
-                        onClick={() => setActive(i)}
-                        aria-label={`Show image ${i + 1}`}
-                        aria-pressed={active === i}
-                        className={cn(
-                            "flex aspect-[3/2] items-center justify-center rounded-xl border bg-accent transition",
-                            active === i
-                                ? "border-primary ring-2 ring-primary/30"
-                                : "hover:border-primary/50",
-                        )}
-                    >
-                        <BeadsArt className="w-1/4" />
-                    </button>
-                ))}
-            </div>
+            {count > 1 && (
+                <div className="grid grid-cols-4 gap-3" role="group" aria-label="Product images">
+                    {images.map((src, i) => (
+                        <button
+                            key={src}
+                            type="button"
+                            onClick={() => setActive(i)}
+                            aria-label={`Show image ${i + 1}`}
+                            aria-pressed={active === i}
+                            className={cn(
+                                "relative aspect-[3/2] overflow-hidden rounded-xl border bg-accent transition",
+                                active === i ? "border-primary ring-2 ring-primary/30" : "hover:border-primary/50",
+                            )}
+                        >
+                            <Image src={src} alt="" fill sizes="120px" className="object-cover" />
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
-    );
+    )
 }
 
 export { BeadsArt };
