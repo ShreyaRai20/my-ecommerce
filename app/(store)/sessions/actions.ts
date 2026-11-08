@@ -65,5 +65,6 @@ export async function createBookingAction(input: BookingValues): Promise<Result>
     }
 
     revalidatePath("/admin/bookings")
+    revalidatePath("/admin/availability")
     return { ok: true, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString() }
 }
