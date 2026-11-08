@@ -47,24 +47,3 @@ export const categories: Category[] = [
   { id: "c3", slug: "oracle-tarot-cards", title: "Oracle & tarot cards" },
   { id: "c4", slug: "vastu-items", title: "Vastu items" },
 ]
-
-export const products: Product[] = [
-  // Rudraksh
-  { id: "p1", slug: "5-mukhi-rudraksh-mala", name: "5 Mukhi Rudraksh Mala", category: "Rudraksh", categorySlug: "rudraksh", price: 1999, stock: 2, featured: true },
-  { id: "p2", slug: "6-mukhi-rudraksh-bracelet", name: "6 Mukhi Rudraksh Bracelet", category: "Rudraksh", categorySlug: "rudraksh", price: 1299, stock: 12 },
-  { id: "p3", slug: "gauri-shankar-pendant", name: "Gauri Shankar Pendant", category: "Rudraksh", categorySlug: "rudraksh", price: 2499, stock: 6 },
-  // Crystals
-  { id: "p4", slug: "rose-quartz-bracelet", name: "Rose Quartz Bracelet", category: "Crystals", categorySlug: "crystals", price: 799, stock: 3, featured: true },
-  { id: "p5", slug: "amethyst-pyramid", name: "Amethyst Pyramid", category: "Crystals", categorySlug: "crystals", price: 1450, stock: 14, featured: true },
-  { id: "p6", slug: "clear-quartz-point", name: "Clear Quartz Point", category: "Crystals", categorySlug: "crystals", price: 599, stock: 20 },
-  { id: "p7", slug: "selenite-wand", name: "Selenite Wand", category: "Crystals", categorySlug: "crystals", price: 450, stock: 0 },
-  { id: "p14", slug: "sphatik-mala", name: "Sphatik Mala", category: "Crystals", categorySlug: "crystals", price: 950, stock: 18, status: "draft" },
-  // Oracle & tarot cards
-  { id: "p8", slug: "rider-waite-tarot-deck", name: "Rider-Waite Tarot Deck", category: "Oracle & tarot cards", categorySlug: "oracle-tarot-cards", price: 1250, stock: 24, featured: true },
-  { id: "p9", slug: "angel-oracle-cards", name: "Angel Oracle Cards", category: "Oracle & tarot cards", categorySlug: "oracle-tarot-cards", price: 1100, stock: 9 },
-  { id: "p10", slug: "tarot-card-pouch", name: "Tarot Card Pouch", category: "Oracle & tarot cards", categorySlug: "oracle-tarot-cards", price: 350, stock: 30 },
-  // Vastu items
-  { id: "p11", slug: "vastu-pyramid-set", name: "Vastu Pyramid Set", category: "Vastu items", categorySlug: "vastu-items", price: 899, stock: 15 },
-  { id: "p12", slug: "gomti-chakra-set", name: "Gomti Chakra Set", category: "Vastu items", categorySlug: "vastu-items", price: 399, stock: 5 },
-  { id: "p13", slug: "brass-om-yantra", name: "Brass Om Yantra", category: "Vastu items", categorySlug: "vastu-items", price: 1199, stock: 8 },
-]

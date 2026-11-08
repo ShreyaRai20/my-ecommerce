@@ -7,6 +7,7 @@ const isAdminRoute = createRouteMatcher(["/admin(.*)", "/api/admin(.*)"]);
 const isProtectedRoute = createRouteMatcher([
     "/checkout(.*)", // also covers /checkout/success
     "/orders(.*)",   // also covers /orders/[id]
+    "/bookings(.*)", // My bookings
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

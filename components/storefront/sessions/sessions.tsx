@@ -1,9 +1,13 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { services } from "@/lib/data"
-import ServiceCard from "./service-card"
+import { getActiveServices } from "@/lib/services"
+import { SessionCard } from "./session-card"
+import { cancelNotice } from "@/lib/constants/bookings"
 
-export default function Sessions() {
+export default async function Sessions() {
+    const services = (await getActiveServices()).slice(0, 6)
+    if (services.length === 0) return null
+
     return (
         <section id="sessions" className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="rounded-2xl border bg-secondary p-6 md:p-10">
@@ -19,12 +23,21 @@ export default function Sessions() {
                     </Button>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {services.map((s) => (
-                        <ServiceCard key={s.id} service={s} />
+                        <li key={s.id}>
+                            <SessionCard service={s} />
+                        </li>
                     ))}
-                </div>
+                </ul>
             </div>
+            <p className="text-sm text-muted-foreground">
+                Times are shown in India Standard Time. You can cancel a booking from{" "}
+                <Link href="/bookings" className="font-semibold text-foreground underline underline-offset-4">
+                    My bookings
+                </Link>{" "}
+                up to {cancelNotice()} before it starts.
+            </p>
         </section>
     )
 }

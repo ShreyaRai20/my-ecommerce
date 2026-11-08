@@ -149,3 +149,91 @@ model OrderItem {
 
   @@index([orderId])
 }
+
+enum ServiceMode {
+  IN_PERSON
+  ONLINE
+  BOTH
+}
+
+enum BookingMode {
+  IN_PERSON
+  ONLINE
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum CancelledBy {
+  CUSTOMER
+  ADMIN
+}
+
+// A block of time she is free, e.g. Tuesday 4:00 pm to 7:00 pm.
+// Any service can be booked inside it. Stored in UTC, shown in IST.
+model AvailabilityWindow {
+  id        String      @id @default(cuid())
+  startsAt  DateTime    @db.Timestamptz(3)
+  endsAt    DateTime    @db.Timestamptz(3)
+  createdAt DateTime    @default(now())
+  mode      ServiceMode @default(BOTH)
+
+  @@index([startsAt])
+}
+
+// A customer's booking. Cancelling sets status to CANCELLED, which frees the time
+// again automatically (open times are always "windows minus CONFIRMED bookings").
+model Booking {
+  id           String  @id @default(cuid())
+  serviceId    String
+  service      Service @relation(fields: [serviceId], references: [id])
+  serviceTitle String // copy of the name at booking time
+
+  startsAt DateTime    @db.Timestamptz(3)
+  endsAt   DateTime    @db.Timestamptz(3)
+  mode     BookingMode // what the customer chose
+
+  status      BookingStatus @default(CONFIRMED)
+  cancelledBy CancelledBy?
+  cancelledAt DateTime?     @db.Timestamptz(3)
+
+  clerkUserId  String
+  customerName String
+  email        String
+  phone        String
+  notes        String @default("")
+
+  createdAt DateTime @default(now())
+
+  @@index([startsAt])
+  @@index([clerkUserId])
+  @@index([status, startsAt])
+}
+
+model Service {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  title            String
+  shortDescription String      @default("")
+  description      String      @default("")
+  mode             ServiceMode @default(BOTH)
+  active           Boolean     @default(true)
+  sortOrder        Int         @default(0)
+
+  options  ServiceOption[]
+  bookings Booking[]
+}
+
+// One bookable length of a session, e.g. 40 minutes for ₹1,500
+model ServiceOption {
+  id              String  @id @default(cuid())
+  serviceId       String
+  service         Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  durationMinutes Int
+  price           Int? // paise; empty = "Contact for fee"
+  position        Int     @default(0)
+
+  @@index([serviceId, position])
+}
