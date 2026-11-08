@@ -3,8 +3,10 @@ import { Button } from "@/components/ui/button"
 import { getActiveServices } from "@/lib/services"
 import { SessionCard } from "./session-card"
 import { cancelNotice } from "@/lib/constants/bookings"
+import { connection } from "next/server"
 
 export default async function Sessions() {
+    await connection()
     const services = (await getActiveServices()).slice(0, 6)
     if (services.length === 0) return null
 
