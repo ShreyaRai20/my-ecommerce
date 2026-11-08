@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Menu, Moon, Search } from "lucide-react";
-import { Show, UserButton } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 import { Button } from "../ui/button";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileMenu } from "./mobile-menu";
 import { CartButton } from "./cart-button";
 import { MainNav } from "./main-nav";
 import { AdminLink } from "./admin-link";
+import { UserMenu } from "./user-menu"
 
 const links = [
     { href: "/sessions", label: "Sessions" },
@@ -57,7 +58,7 @@ export default function Navbar() {
                         <AdminLink />
                         <ThemeToggle />
                         <Show when="signed-in">
-                            <UserButton />
+                            <UserMenu />
                         </Show>
                         <Show when="signed-out">
                             <Button

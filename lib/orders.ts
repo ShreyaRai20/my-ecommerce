@@ -165,3 +165,53 @@ export async function updateOrderStatus(id: string, status: OrderStatus) {
     return { ok: true as const, restocked }
   }, TX_OPTIONS)
 }
+
+// Customers can cancel only before the order ships.
+export const CUSTOMER_CANCELLABLE: OrderStatus[] = ["PENDING", "CONFIRMED"]
+export const canCustomerCancel = (status: OrderStatus) => CUSTOMER_CANCELLABLE.includes(status)
+
+async function restockItems(
+  tx: Prisma.TransactionClient,
+  items: { productId: string | null; variantLabel: string | null; quantity: number }[],
+) {
+  for (const item of items) {
+    if (!item.productId) continue // product was deleted
+    if (item.variantLabel) {
+      await tx.productVariant.updateMany({
+        where: { productId: item.productId, label: item.variantLabel },
+        data: { stock: { increment: item.quantity } },
+      })
+    } else {
+      await tx.product.updateMany({
+        where: { id: item.productId },
+        data: { stock: { increment: item.quantity } },
+      })
+    }
+  }
+}
+
+export async function cancelOrderForUser(clerkUserId: string, id: string) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: { id, clerkUserId },
+      include: { items: true },
+    })
+    if (!order) return { ok: false as const, error: "Order not found." }
+    if (order.status === "CANCELLED") return { ok: true as const }
+
+    // Flips the status only if it's still cancellable, so a simultaneous "Shipped" from the admin wins.
+    const res = await tx.order.updateMany({
+      where: { id, clerkUserId, status: { in: CUSTOMER_CANCELLABLE } },
+      data: { status: "CANCELLED" },
+    })
+    if (res.count === 0) {
+      return {
+        ok: false as const,
+        error: "This order has already been shipped, so it can't be cancelled here. Please contact us.",
+      }
+    }
+
+    await restockItems(tx, order.items)
+    return { ok: true as const }
+  }, TX_OPTIONS)
+}

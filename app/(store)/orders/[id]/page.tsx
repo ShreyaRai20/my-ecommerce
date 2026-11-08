@@ -6,25 +6,18 @@ import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
 import { CheckCircle2 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatPrice } from "@/lib/format"
-import { getOrderForUser } from "@/lib/orders"
 import PlaceholderArt from "@/components/storefront/common/placeholder-art"
+import { canCustomerCancel, getOrderForUser } from "@/lib/orders"
+import { CancelOrderButton } from "@/components/storefront/orders/cancel-order-button"
+import { OrderTimeline } from "@/components/storefront/orders/order-timeline"
 
 export const metadata: Metadata = { title: "Your order" }
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ placed?: string }>
-
-const STATUS_LABEL = {
-    PENDING: "Order received",
-    CONFIRMED: "Confirmed",
-    SHIPPED: "Shipped",
-    DELIVERED: "Delivered",
-    CANCELLED: "Cancelled",
-} as const
 
 export default function OrderPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
     return (
@@ -61,16 +54,37 @@ async function OrderContent({ params, searchParams }: { params: Params; searchPa
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    {!placed && <h1 className="font-heading text-3xl font-bold">Order #{order.number}</h1>}
-                    {placed && <p className="font-heading text-xl font-bold">Order #{order.number}</p>}
-                    <p className="text-sm text-muted-foreground">
-                        Placed on {order.createdAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}
-                    </p>
-                </div>
-                <Badge variant="outline">{STATUS_LABEL[order.status]}</Badge>
+            <div>
+                {!placed && <h1 className="font-heading text-3xl font-bold">Order #{order.number}</h1>}
+                {placed && <p className="font-heading text-xl font-bold">Order #{order.number}</p>}
+                <p className="text-sm text-muted-foreground">
+                    Placed on {order.createdAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                </p>
             </div>
+
+            <Card className="gap-4 p-6">
+                <h2 className="font-heading text-xl font-bold">Track your order</h2>
+                <OrderTimeline status={order.status} />
+            </Card>
+
+            {order.status !== "CANCELLED" && (
+                <Card className="gap-3 p-6">
+                    <h2 className="font-heading text-xl font-bold">Need to change something?</h2>
+                    {canCustomerCancel(order.status) ? (
+                        <>
+                            <p className="text-sm text-muted-foreground">
+                                You can cancel this order until it ships.
+                            </p>
+                            <CancelOrderButton id={order.id} />
+                        </>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            This order has {order.status === "DELIVERED" ? "been delivered" : "shipped"}, so it can
+                            no longer be cancelled online. Please contact us for help.
+                        </p>
+                    )}
+                </Card>
+            )}
 
             <Card className="gap-4 p-6">
                 <h2 className="font-heading text-xl font-bold">Items</h2>
@@ -114,8 +128,11 @@ async function OrderContent({ params, searchParams }: { params: Params; searchPa
                 {order.notes && <p className="mt-2 text-sm text-muted-foreground">Note: {order.notes}</p>}
             </Card>
 
-            <div>
-                <Button variant="outline" nativeButton={false} render={<Link href="/shop" />}>
+            <div className="flex flex-wrap gap-2">
+                <Button variant="outline" nativeButton={false} render={<Link href="/orders" />}>
+                    All orders
+                </Button>
+                <Button variant="ghost" nativeButton={false} render={<Link href="/shop" />}>
                     Continue shopping
                 </Button>
             </div>
