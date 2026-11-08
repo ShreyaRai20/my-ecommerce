@@ -1,18 +1,16 @@
-// Save as: app/(admin)/admin/page.tsx
+// app/(admin)/admin/page.tsx
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Suspense } from "react"
+import { redirect } from "next/navigation"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { StatusBadge } from "@/components/admin/orders/status-badge"
+import { getIsAdmin } from "@/lib/auth"
+import { getDashboard } from "@/lib/dashboard"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import {
-    bestSellers,
-    dashboardStats as s,
-    recentOrders,
-    revenueSeries,
-    type OrderStatus,
-} from "@/lib/admin-data"
 
 export const metadata: Metadata = { title: "Dashboard" }
 
@@ -22,23 +20,7 @@ const chip = {
     bad: "bg-red-500/15 text-red-700 dark:text-red-400",
 }
 
-const statusStyle: Record<OrderStatus, string> = {
-    Shipped: "bg-primary/15 text-primary",
-    Paid: "bg-muted text-muted-foreground",
-    Pending: chip.warn,
-}
-
 export default function DashboardPage() {
-    const maxRevenue = Math.max(...revenueSeries.map((d) => d.value))
-    const maxSold = Math.max(...bestSellers.map((b) => b.sold))
-
-    const stats = [
-        { label: "Total revenue", value: formatPrice(s.revenue), note: `+${s.revenueChangePct}% vs last week`, tone: chip.good },
-        { label: "Orders", value: String(s.orders), note: `${s.toShip} to ship`, tone: chip.warn },
-        { label: "Products", value: String(s.products), note: `${s.lowStock} low stock`, tone: chip.bad },
-        { label: "Customers", value: String(s.customers), note: `+${s.newCustomersThisWeek} this week`, tone: chip.good },
-    ]
-
     return (
         <div className="flex flex-col gap-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -51,6 +33,38 @@ export default function DashboardPage() {
                 </Button>
             </div>
 
+            <Suspense fallback={<DashboardSkeleton />}>
+                <DashboardContent />
+            </Suspense>
+        </div>
+    )
+}
+
+async function DashboardContent() {
+    if (!(await getIsAdmin())) redirect("/")
+
+    const d = await getDashboard()
+    const maxRevenue = Math.max(1, ...d.series.map((p) => p.value))
+    const maxSold = Math.max(1, ...d.bestSellers.map((b) => b.sold))
+    const first = d.series[0]
+    const last = d.series[d.series.length - 1]
+
+    const revenueNote =
+        d.changePct !== null
+            ? { text: `${d.changePct >= 0 ? "+" : ""}${d.changePct}% vs last week`, tone: d.changePct >= 0 ? chip.good : chip.bad }
+            : d.thisWeek > 0
+                ? { text: "First sales this week", tone: chip.good }
+                : { text: "No sales this week", tone: chip.warn }
+
+    const stats = [
+        { label: "Total revenue", value: formatPrice(d.revenue), note: revenueNote.text, tone: revenueNote.tone },
+        { label: "Orders", value: String(d.orders), note: `${d.toShip} to ship`, tone: d.toShip > 0 ? chip.warn : chip.good },
+        { label: "Products", value: String(d.products), note: `${d.lowStock} low stock`, tone: d.lowStock > 0 ? chip.bad : chip.good },
+        { label: "Customers", value: String(d.customers), note: `+${d.newCustomers} this week`, tone: chip.good },
+    ]
+
+    return (
+        <>
             {/* Stat cards */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {stats.map((st) => (
@@ -69,33 +83,29 @@ export default function DashboardPage() {
                 <Card className="gap-6 p-6">
                     <div>
                         <h2 className="font-heading text-2xl font-bold">Revenue</h2>
-                        <p className="text-sm text-muted-foreground">Last {revenueSeries.length} days</p>
+                        <p className="text-sm text-muted-foreground">Last {d.series.length} days</p>
                     </div>
 
                     <div
                         role="img"
-                        aria-label={`Daily revenue for the last ${revenueSeries.length} days, from ${formatPrice(
-                            revenueSeries[0].value,
-                        )} on ${revenueSeries[0].label} to ${formatPrice(
-                            revenueSeries[revenueSeries.length - 1].value,
-                        )} on ${revenueSeries[revenueSeries.length - 1].label}`}
+                        aria-label={`Daily revenue for the last ${d.series.length} days, from ${formatPrice(first.value)} on ${first.label} to ${formatPrice(last.value)} on ${last.label}`}
                     >
                         <div className="flex h-56 items-end gap-2 sm:gap-3">
-                            {revenueSeries.map((d, i) => (
+                            {d.series.map((p, i) => (
                                 <div
-                                    key={d.label}
-                                    title={`${d.label}: ${formatPrice(d.value)}`}
-                                    style={{ height: `${(d.value / maxRevenue) * 100}%` }}
+                                    key={`${p.label}-${i}`}
+                                    title={`${p.label}: ${formatPrice(p.value)}`}
+                                    style={{ height: `${Math.max(2, (p.value / maxRevenue) * 100)}%` }}
                                     className={cn(
                                         "flex-1 rounded-lg",
-                                        i === revenueSeries.length - 1 ? "bg-primary" : "bg-primary/30",
+                                        i === d.series.length - 1 ? "bg-primary" : "bg-primary/30",
                                     )}
                                 />
                             ))}
                         </div>
                         <div className="mt-3 flex justify-between text-xs text-muted-foreground">
-                            <span>{revenueSeries[0].label}</span>
-                            <span>{revenueSeries[revenueSeries.length - 1].label}</span>
+                            <span>{first.label}</span>
+                            <span>{last.label}</span>
                         </div>
                     </div>
                 </Card>
@@ -103,22 +113,28 @@ export default function DashboardPage() {
                 {/* Best sellers */}
                 <Card className="gap-5 p-6">
                     <h2 className="font-heading text-2xl font-bold">Best sellers</h2>
-                    <ul className="flex flex-col gap-5">
-                        {bestSellers.map((b) => (
-                            <li key={b.name}>
-                                <div className="mb-2 flex items-center justify-between gap-3 text-sm font-medium">
-                                    <span className="truncate">{b.name}</span>
-                                    <span>{b.sold}</span>
-                                </div>
-                                <div className="h-2 overflow-hidden rounded-full bg-muted">
-                                    <div
-                                        className="h-full rounded-full bg-primary"
-                                        style={{ width: `${(b.sold / maxSold) * 100}%` }}
-                                    />
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
+                    {d.bestSellers.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Your best-selling products will show up here once orders come in.
+                        </p>
+                    ) : (
+                        <ul className="flex flex-col gap-5">
+                            {d.bestSellers.map((b) => (
+                                <li key={b.name}>
+                                    <div className="mb-2 flex items-center justify-between gap-3 text-sm font-medium">
+                                        <span className="truncate">{b.name}</span>
+                                        <span>{b.sold}</span>
+                                    </div>
+                                    <div className="h-2 overflow-hidden rounded-full bg-muted">
+                                        <div
+                                            className="h-full rounded-full bg-primary"
+                                            style={{ width: `${(b.sold / maxSold) * 100}%` }}
+                                        />
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </Card>
             </div>
 
@@ -133,7 +149,7 @@ export default function DashboardPage() {
                     </Link>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border bg-card">
+                <div className="relative overflow-x-auto rounded-xl border bg-card">
                     <table className="w-full min-w-[560px] text-left text-sm">
                         <thead>
                             <tr className="border-b text-muted-foreground">
@@ -144,25 +160,57 @@ export default function DashboardPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {recentOrders.map((o) => (
-                                <tr key={o.id} className="border-b last:border-0">
-                                    <td className="px-5 py-5 font-medium">{o.id}</td>
-                                    <td className="px-5 py-5">
-                                        <p className="font-semibold">{o.customer}</p>
-                                        <p className="text-muted-foreground">{o.email}</p>
+                            {d.recentOrders.length === 0 ? (
+                                <tr>
+                                    <td colSpan={4} className="h-28 text-center text-muted-foreground">
+                                        No orders yet.
                                     </td>
-                                    <td className="px-5 py-5">
-                                        <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", statusStyle[o.status])}>
-                                            {o.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-5 text-right font-semibold">{formatPrice(o.total)}</td>
                                 </tr>
-                            ))}
+                            ) : (
+                                d.recentOrders.map((o) => (
+                                    <tr
+                                        key={o.id}
+                                        className="group relative cursor-pointer border-b transition-colors last:border-0 hover:bg-accent/50 focus-within:bg-accent/50"
+                                    >
+                                        <td className="px-5 py-5 font-medium">
+                                            <Link
+                                                href={`/admin/orders/${o.id}`}
+                                                aria-label={`Open order #${o.number}`}
+                                                className="underline-offset-4 after:absolute after:inset-0 group-hover:text-primary group-hover:underline focus-visible:outline-none"
+                                            >
+                                                #{o.number}
+                                            </Link>
+                                        </td>
+                                        <td className="px-5 py-5">
+                                            <p className="font-semibold">{o.name}</p>
+                                            <p className="text-muted-foreground">{o.email || o.phone}</p>
+                                        </td>
+                                        <td className="px-5 py-5"><StatusBadge status={o.status} /></td>
+                                        <td className="px-5 py-5 text-right font-semibold">{formatPrice(o.total / 100)}</td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>
             </section>
+        </>
+    )
+}
+
+function DashboardSkeleton() {
+    return (
+        <div className="flex flex-col gap-8">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-36 animate-pulse rounded-xl bg-muted" />
+                ))}
+            </div>
+            <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+                <div className="h-80 animate-pulse rounded-xl bg-muted" />
+                <div className="h-80 animate-pulse rounded-xl bg-muted" />
+            </div>
+            <div className="h-64 animate-pulse rounded-xl bg-muted" />
         </div>
     )
 }
