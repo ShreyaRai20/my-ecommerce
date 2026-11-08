@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { products } from "@/lib/data"
 import ProductCard from "../common/product-card"
 import { getFeaturedProducts } from "@/lib/products"
 

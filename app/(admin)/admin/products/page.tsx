@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { ProductsTable } from "@/components/admin/products/products-table"
 import { getProducts } from "@/lib/products"
 import { Suspense } from "react"
+import { connection } from "next/server"
 
 export default async function AdminProductsPage() {
     return (
@@ -26,6 +27,7 @@ export default async function AdminProductsPage() {
 }
 
 async function ProductsList() {
+    await connection()
     const products = await getProducts()
     return <ProductsTable initial={products} />
 }
