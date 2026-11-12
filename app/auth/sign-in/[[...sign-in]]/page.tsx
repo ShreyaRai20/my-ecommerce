@@ -12,7 +12,7 @@ export default function SignInPage() {
                 <div className="flex flex-col gap-6">
                     <Link href="/" className="flex w-fit items-center gap-2 font-heading text-xl font-bold">
                         <Moon className="size-8 fill-primary text-primary" aria-hidden />
-                        Dr. Geetanjali Saxena
+                        Astro
                     </Link>
                 </div>
 
@@ -27,7 +27,7 @@ export default function SignInPage() {
                 </div>
 
                 <p className="text-sm text-muted-foreground">
-                    Astrology, tarot &amp; healing with Dr. Geetanjali Saxena
+                    Astrology, tarot &amp; healing with Astro
                 </p>
 
                 {/* Decorative glow */}
@@ -53,7 +53,7 @@ export default function SignInPage() {
                     className="flex items-center gap-2 font-heading text-lg font-bold lg:hidden"
                 >
                     <Moon className="size-6 fill-primary text-primary" aria-hidden />
-                    Dr. Geetanjali Saxena
+                    Astro
                 </Link>
 
                 <Suspense fallback={<SignInSkeleton />}>

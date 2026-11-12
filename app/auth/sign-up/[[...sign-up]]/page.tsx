@@ -22,7 +22,7 @@ export default function SignUpPage() {
                 </div>
 
                 <p className="text-sm text-muted-foreground">
-                    Astrology, tarot &amp; healing with Dr. Geetanjali Saxena
+                    Astrology, tarot &amp; healing with Astro
                 </p>
 
                 {/* Decorative glow */}
@@ -49,7 +49,7 @@ export default function SignUpPage() {
                     className="flex items-center gap-2 font-heading text-lg font-bold lg:hidden"
                 >
                     <Moon className="size-6 fill-primary text-primary" aria-hidden />
-                    Dr. Geetanjali Saxena
+                    Astro
                 </Link>
 
                 <Suspense fallback={<SignUpSkeleton />}>

@@ -41,7 +41,7 @@ export default function Navbar() {
                     className="flex items-center gap-2 font-heading text-lg font-bold sm:text-xl"
                 >
                     <Moon className="size-6 fill-primary text-primary" aria-hidden />
-                    <span className="hidden min-[380px]:inline">Dr. Geetanjali Saxena</span>
+                    <span className="hidden min-[380px]:inline">Astro</span>
                 </Link>
 
                 <Suspense fallback={null}>

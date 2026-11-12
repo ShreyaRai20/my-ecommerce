@@ -35,7 +35,7 @@ export default function Footer() {
                 <div className="min-w-[240px] flex-1 basis-[280px]">
                     <Link href="/" className="flex items-center gap-2 font-heading text-xl font-bold">
                         <Moon className="size-6 fill-primary text-primary" aria-hidden />
-                        Dr. Geetanjali Saxena
+                        Astro
                     </Link>
                     <p className="mt-3 max-w-xs text-sm text-muted-foreground">
                         Astrology, tarot and healing sessions, plus rudraksh, crystals and oracle cards.
@@ -63,7 +63,7 @@ export default function Footer() {
 
             <div className="border-t">
                 <p className="mx-auto max-w-7xl px-4 py-5 text-sm text-muted-foreground sm:px-6">
-                    © 2026 Dr. Geetanjali Saxena. All rights reserved.
+                    © 2026 Astro. All rights reserved.
                 </p>
             </div>
         </footer>

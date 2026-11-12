@@ -61,7 +61,7 @@ export function AdminMobileMenu({ badges = {} }: { badges?: AdminBadges }) {
                 <SheetHeader className="border-b p-4">
                     <SheetTitle className="flex items-center gap-2 font-heading text-lg font-bold">
                         <Moon className="size-5 fill-primary text-primary" aria-hidden />
-                        Dr. Geetanjali Saxena
+                        Astro
                     </SheetTitle>
                     <SheetDescription className="sr-only">Admin navigation</SheetDescription>
                 </SheetHeader>

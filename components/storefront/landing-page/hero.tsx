@@ -13,7 +13,7 @@ export default function Hero() {
                     Healing, therapy and conscious transformation
                 </h1>
                 <p className="max-w-md text-lg text-muted-foreground">
-                    Book a session with Dr. Geetanjali Saxena in person or online, or shop
+                    Book a session with Astro in person or online, or shop
                     rudraksh, crystals and oracle cards for your own practice.
                 </p>
                 <div className="flex flex-wrap gap-3">
