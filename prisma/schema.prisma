@@ -237,3 +237,53 @@ model ServiceOption {
 
   @@index([serviceId, position])
 }
+
+enum WorkshopStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum WorkshopFormat {
+  ONLINE
+  IN_PERSON
+}
+
+model Workshop {
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  title            String
+  shortDescription String         @default("")
+  description      String         @default("")
+  status           WorkshopStatus @default(DRAFT)
+  publishedAt      DateTime?
+
+  coverUrl String?
+  coverKey String?
+
+  format WorkshopFormat @default(ONLINE)
+  venue  String         @default("") // joining details (online) or address (in person)
+
+  seats Int
+  fee   Int // paise
+
+  datesAnnounced Boolean       @default(true) // false = "Open to be announced"
+  datesNote      String        @default("") // e.g. "March 2027, dates to be announced"
+  days           WorkshopDay[]
+
+  details Json @default("[]") // [{ label, value }]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model WorkshopDay {
+  id         String   @id @default(cuid())
+  workshopId String
+  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  startsAt   DateTime @db.Timestamptz(3)
+  endsAt     DateTime @db.Timestamptz(3)
+
+  @@index([workshopId, startsAt])
+}
