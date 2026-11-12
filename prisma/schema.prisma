@@ -270,6 +270,8 @@ model Workshop {
   datesNote      String        @default("") // e.g. "March 2027, dates to be announced"
   days           WorkshopDay[]
 
+  registrations WorkshopRegistration[]
+
   details Json @default("[]") // [{ label, value }]
 
   createdAt DateTime @default(now())
@@ -286,4 +288,28 @@ model WorkshopDay {
   endsAt     DateTime @db.Timestamptz(3)
 
   @@index([workshopId, startsAt])
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+// Someone who signed up for a workshop. Seats taken = number of CONFIRMED rows.
+// Cancelling a registration frees the seat.
+model WorkshopRegistration {
+  id          String             @id @default(cuid())
+  workshopId  String
+  workshop    Workshop           @relation(fields: [workshopId], references: [id])
+  clerkUserId String
+  name        String
+  email       String
+  phone       String
+  status      RegistrationStatus @default(CONFIRMED)
+  cancelledBy CancelledBy?
+  cancelledAt DateTime?          @db.Timestamptz(3)
+  createdAt   DateTime           @default(now())
+
+  @@index([workshopId, status])
+  @@index([clerkUserId])
 }
