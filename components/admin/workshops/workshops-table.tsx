@@ -8,6 +8,7 @@ import {
     Plus,
     Pencil,
     Trash2,
+    Users,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -103,9 +104,12 @@ function WorkshopRow({ workshop }: { workshop: WorkshopListItem }) {
             {/* Seats */}
             <td className="min-w-[145px] px-4 py-4">
                 <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="font-medium tabular-nums">
+                    <Link
+                        href={`/admin/workshops/${workshop.id}/registrations`}
+                        className="font-medium tabular-nums hover:underline"
+                    >
                         {workshop.booked} of {workshop.capacity}
-                    </span>
+                    </Link>
 
                     {isFull && (
                         <Badge className="border-0 bg-warning-soft text-warning">
@@ -168,6 +172,18 @@ function WorkshopRow({ workshop }: { workshop: WorkshopListItem }) {
                     </DropdownMenuTrigger>
 
                     <DropdownMenuContent align="end">
+
+                        {/* Registrations */}
+                        <DropdownMenuItem
+                            render={
+                                <Link
+                                    href={`/admin/workshops/${workshop.id}/registrations`}
+                                />
+                            }
+                        >
+                            <Users className="mr-2 h-4 w-4" />
+                            View registrations
+                        </DropdownMenuItem>
 
                         {/* Edit */}
                         <DropdownMenuItem

@@ -21,15 +21,21 @@ export type WorkshopListItem = {
 const dayFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: TZ })
 const monthFmt = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: TZ })
 const yearFmt = new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: TZ })
-const timeFmt = new Intl.DateTimeFormat("en-IN", {
+export const timeFmt = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
   minute: "2-digit",
   hour12: true,
   timeZone: TZ,
 })
+const regDateFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: TZ,
+})
 
 // "14, 15, 16 and 23 Mar 2027"
-function formatDays(dates: Date[]) {
+export function formatDays(dates: Date[]) {
   const groups: { month: string; nums: number[] }[] = []
   for (const d of dates) {
     const month = monthFmt.format(d)
@@ -50,7 +56,10 @@ function formatDays(dates: Date[]) {
 export async function getAdminWorkshops(): Promise<WorkshopListItem[]> {
   const rows = await prisma.workshop.findMany({
     orderBy: { createdAt: "desc" },
-    include: { days: { orderBy: { startsAt: "asc" } } },
+    include: {
+      days: { orderBy: { startsAt: "asc" } },
+      _count: { select: { registrations: { where: { status: "CONFIRMED" } } } },
+    },
   })
   const now = Date.now()
 
@@ -72,7 +81,7 @@ export async function getAdminWorkshops(): Promise<WorkshopListItem[]> {
         ? `${timeFmt.format(w.days[0].startsAt)} to ${timeFmt.format(w.days[0].endsAt)}`
         : "Dates to be announced",
       format: w.format === "ONLINE" ? "Online" : "In person",
-      booked: 0, // becomes a real count once registrations exist
+      booked: w._count.registrations,
       capacity: w.seats,
       fee: w.fee,
       status: w.status === "PUBLISHED" ? "Published" : "Draft",
@@ -129,5 +138,69 @@ export async function getWorkshopForEdit(
       fee: w.fee / 100,
       details,
     },
+  }
+}
+
+// --------------------------------------------------
+// Registrations (admin)
+// --------------------------------------------------
+
+export type RegistrationRow = {
+  id: string
+  name: string
+  email: string
+  phone: string
+  message: string
+  status: "CONFIRMED" | "CANCELLED"
+  cancelledBy: "CUSTOMER" | "ADMIN" | null
+  registeredOn: string
+}
+
+export type WorkshopRegistrationsView = {
+  workshop: { id: string; title: string; seats: number; dates: string }
+  registered: number
+  cancelled: number
+  seatsLeft: number
+  rows: RegistrationRow[]
+}
+
+export async function getWorkshopRegistrations(
+  id: string,
+): Promise<WorkshopRegistrationsView | null> {
+  const w = await prisma.workshop.findUnique({
+    where: { id },
+    include: {
+      days: { orderBy: { startsAt: "asc" }, select: { startsAt: true } },
+      registrations: { orderBy: { createdAt: "desc" } },
+    },
+  })
+  if (!w) return null
+
+  const registered = w.registrations.filter((r) => r.status === "CONFIRMED").length
+  const cancelled = w.registrations.length - registered
+  const announced = w.datesAnnounced && w.days.length > 0
+
+  return {
+    workshop: {
+      id: w.id,
+      title: w.title,
+      seats: w.seats,
+      dates: announced
+        ? formatDays(w.days.map((d) => d.startsAt))
+        : w.datesNote || "Dates to be announced",
+    },
+    registered,
+    cancelled,
+    seatsLeft: Math.max(w.seats - registered, 0),
+    rows: w.registrations.map((r) => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      phone: r.phone,
+      message: r.message,
+      status: r.status,
+      cancelledBy: r.cancelledBy,
+      registeredOn: regDateFmt.format(r.createdAt),
+    })),
   }
 }

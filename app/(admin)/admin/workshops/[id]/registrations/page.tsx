@@ -1,10 +1,15 @@
-
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
+import { connection } from "next/server"
 import { Users } from "lucide-react"
 
 import { prisma } from "@/lib/prisma"
 import { Card } from "@/components/ui/card"
+import { CancelRegistrationButton } from "@/components/admin/workshops/cancel-registration-button"
+
+export const metadata = {
+    title: "Registrations | Admin",
+}
 
 type Props = {
     params: Promise<{ id: string }>
@@ -14,13 +19,20 @@ export default function WorkshopRegistrationsPage({
     params,
 }: Props) {
     return (
-        <Suspense fallback={<RegistrationsLoading />}>
-            <RegistrationsContent params={params} />
-        </Suspense>
+        <div className="min-h-screen bg-background">
+            <main className="mx-auto w-full max-w-[1440px] px-5 py-8 md:px-8 lg:px-10">
+                <Suspense fallback={<RegistrationsLoading />}>
+                    <RegistrationsContent params={params} />
+                </Suspense>
+            </main>
+        </div>
     )
 }
 
 async function RegistrationsContent({ params }: Props) {
+    // Prevent prerendering of runtime database data.
+    await connection()
+
     const { id } = await params
 
     const workshop = await prisma.workshop.findUnique({
@@ -134,6 +146,7 @@ async function RegistrationsContent({ params }: Props) {
                                     <th className="px-5 py-4 font-semibold">
                                         Status
                                     </th>
+                                    <th className="px-5 py-4 font-semibold" />
                                 </tr>
                             </thead>
 
@@ -182,8 +195,19 @@ async function RegistrationsContent({ params }: Props) {
                                                         : "rounded-full bg-muted px-2.5 py-1 text-xs font-semibold"
                                                 }
                                             >
-                                                {registration.status}
+                                                {registration.status === "CONFIRMED"
+                                                    ? "Confirmed"
+                                                    : "Cancelled"}
                                             </span>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            {registration.status === "CONFIRMED" && (
+                                                <CancelRegistrationButton
+                                                    id={registration.id}
+                                                    name={registration.name}
+                                                />
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

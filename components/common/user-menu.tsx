@@ -1,7 +1,7 @@
 "use client"
 
 import { UserButton } from "@clerk/nextjs"
-import { CalendarDays, Package } from "lucide-react"
+import { CalendarDays, GraduationCap, Package } from "lucide-react"
 
 export function UserMenu() {
     return (
@@ -16,6 +16,11 @@ export function UserMenu() {
                     label="My bookings"
                     labelIcon={<CalendarDays className="size-4" />}
                     href="/bookings"
+                />
+                <UserButton.Link
+                    label="My workshops"
+                    labelIcon={<GraduationCap className="size-4" />}
+                    href="/my-workshops"
                 />
             </UserButton.MenuItems>
         </UserButton>
