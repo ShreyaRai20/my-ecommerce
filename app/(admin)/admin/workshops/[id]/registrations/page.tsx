@@ -1,6 +1,7 @@
 
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import { CalendarDays, Users } from "lucide-react"
+import { Users } from "lucide-react"
 
 import { prisma } from "@/lib/prisma"
 import { Card } from "@/components/ui/card"
@@ -9,9 +10,17 @@ type Props = {
     params: Promise<{ id: string }>
 }
 
-export default async function WorkshopRegistrationsPage({
+export default function WorkshopRegistrationsPage({
     params,
 }: Props) {
+    return (
+        <Suspense fallback={<RegistrationsLoading />}>
+            <RegistrationsContent params={params} />
+        </Suspense>
+    )
+}
+
+async function RegistrationsContent({ params }: Props) {
     const { id } = await params
 
     const workshop = await prisma.workshop.findUnique({
@@ -28,6 +37,7 @@ export default async function WorkshopRegistrationsPage({
     if (!workshop) notFound()
 
     const registrations = workshop.registrations
+
     const confirmed = registrations.filter(
         (registration) => registration.status === "CONFIRMED"
     )
@@ -54,6 +64,7 @@ export default async function WorkshopRegistrationsPage({
                         <Users className="size-4" />
                         Total registrations
                     </div>
+
                     <p className="text-3xl font-bold">
                         {registrations.length}
                     </p>
@@ -63,6 +74,7 @@ export default async function WorkshopRegistrationsPage({
                     <p className="text-sm text-muted-foreground">
                         Confirmed registrations
                     </p>
+
                     <p className="text-3xl font-bold">
                         {confirmed.length}
                     </p>
@@ -72,6 +84,7 @@ export default async function WorkshopRegistrationsPage({
                     <p className="text-sm text-muted-foreground">
                         Available seats
                     </p>
+
                     <p className="text-3xl font-bold">
                         {Math.max(0, workshop.seats - confirmed.length)}
                     </p>
@@ -83,6 +96,7 @@ export default async function WorkshopRegistrationsPage({
                     <h2 className="font-heading text-xl font-bold">
                         Registered attendees
                     </h2>
+
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workshop.title}
                     </p>
@@ -91,9 +105,11 @@ export default async function WorkshopRegistrationsPage({
                 {registrations.length === 0 ? (
                     <div className="p-10 text-center">
                         <Users className="mx-auto size-10 text-muted-foreground" />
+
                         <p className="mt-3 font-semibold">
                             No registrations yet
                         </p>
+
                         <p className="mt-1 text-sm text-muted-foreground">
                             Registered attendees will appear here.
                         </p>
@@ -131,6 +147,7 @@ export default async function WorkshopRegistrationsPage({
                                             <p className="font-semibold">
                                                 {registration.name}
                                             </p>
+
                                             <p className="text-xs text-muted-foreground">
                                                 {registration.email}
                                             </p>
@@ -175,6 +192,26 @@ export default async function WorkshopRegistrationsPage({
                     </div>
                 )}
             </Card>
+        </div>
+    )
+}
+
+function RegistrationsLoading() {
+    return (
+        <div className="space-y-8">
+            <div className="space-y-3">
+                <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+                <div className="h-9 w-64 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-80 animate-pulse rounded bg-muted" />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+                {[1, 2, 3].map((item) => (
+                    <Card key={item} className="h-28 animate-pulse bg-muted/50" />
+                ))}
+            </div>
+
+            <Card className="h-72 animate-pulse bg-muted/50" />
         </div>
     )
 }
