@@ -1,4 +1,5 @@
 
+import { Suspense } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
@@ -11,7 +12,15 @@ type Props = {
     params: Promise<{ slug: string }>
 }
 
-export default async function RegistrationSuccessPage({ params }: Props) {
+export default function RegistrationSuccessPage({ params }: Props) {
+    return (
+        <Suspense fallback={<RegistrationSuccessLoading />}>
+            <RegistrationSuccessContent params={params} />
+        </Suspense>
+    )
+}
+
+async function RegistrationSuccessContent({ params }: Props) {
     const { slug } = await params
 
     const workshop = await getWorkshopBySlug(slug)
@@ -41,6 +50,7 @@ export default async function RegistrationSuccessPage({ params }: Props) {
                     <p className="text-sm text-muted-foreground">
                         Workshop
                     </p>
+
                     <p className="mt-1 font-semibold">
                         {workshop.title}
                     </p>
@@ -57,6 +67,25 @@ export default async function RegistrationSuccessPage({ params }: Props) {
                 >
                     Explore more workshops
                 </Button>
+            </Card>
+        </div>
+    )
+}
+
+function RegistrationSuccessLoading() {
+    return (
+        <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-4 py-12">
+            <Card className="w-full items-center gap-5 p-8 text-center sm:p-12">
+                <div className="size-16 animate-pulse rounded-full bg-muted" />
+
+                <div className="w-full space-y-3">
+                    <div className="mx-auto h-8 w-56 animate-pulse rounded bg-muted" />
+                    <div className="mx-auto h-4 w-72 animate-pulse rounded bg-muted" />
+                </div>
+
+                <div className="h-20 w-full animate-pulse rounded-xl bg-muted" />
+
+                <div className="h-10 w-full animate-pulse rounded-md bg-muted" />
             </Card>
         </div>
     )
