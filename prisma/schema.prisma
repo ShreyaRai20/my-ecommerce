@@ -297,19 +297,22 @@ enum RegistrationStatus {
 
 // Someone who signed up for a workshop. Seats taken = number of CONFIRMED rows.
 // Cancelling a registration frees the seat.
+
 model WorkshopRegistration {
   id          String             @id @default(cuid())
   workshopId  String
-  workshop    Workshop           @relation(fields: [workshopId], references: [id])
+  workshop    Workshop           @relation(fields: [workshopId], references: [id], onDelete: Cascade)
   clerkUserId String
   name        String
   email       String
   phone       String
+  message     String             @default("")
   status      RegistrationStatus @default(CONFIRMED)
   cancelledBy CancelledBy?
   cancelledAt DateTime?          @db.Timestamptz(3)
   createdAt   DateTime           @default(now())
 
+  @@unique([workshopId, clerkUserId])
   @@index([workshopId, status])
   @@index([clerkUserId])
 }

@@ -5,6 +5,7 @@ import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "@/components/theme-provider";
 import { clerkAppearance } from "@/lib/clerk-appearance";
+import { Toaster } from "@/components/ui/toast";
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
@@ -39,8 +40,8 @@ export default function RootLayout({
             }}
           >
             {children}
+            <Toaster />
           </ClerkProvider>
-
         </ThemeProvider>
       </body>
     </html>
